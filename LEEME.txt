@@ -1,0 +1,12 @@
+NeuroKine – cómo instalarla (5 minutos, gratis)
+
+1. Descomprime esta carpeta en tu computador.
+2. Entra a https://app.netlify.com/drop (cuenta gratis) y arrastra la carpeta "neurokine" completa.
+   Si ya publicaste KineFichas, usa un sitio nuevo para NeuroKine.
+3. Abre el enlace https://...netlify.app en tu teléfono:
+   - Android (Chrome): menú ⋮ > "Instalar aplicación".
+   - iPhone (Safari): Compartir > "Agregar a inicio".
+4. Funciona sin internet. Los datos de pacientes quedan SOLO en ese dispositivo.
+   Usa Ajustes > Exportar respaldo seguido (el archivo contiene datos de salud: guárdalo protegido).
+
+Para actualizar: arrastra la carpeta nueva al mismo sitio (pestaña "Deploys"). Tus datos no se borran.
