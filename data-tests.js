@@ -143,6 +143,11 @@ function flagsFrom(latest, pat) {
   if (v('abc') != null) bal.push(v('abc') < 67);
   if (v('tug') != null) bal.push(v('tug') >= ((pat === 'pd' || pat === 'patip') ? 11.5 : 13.5));
   if (v('caidas') != null) bal.push(v('caidas') >= 1);
+  if (v('pull') != null) bal.push(v('pull') >= 1);
+  if (v('push') != null) bal.push(v('push') >= 1);
+  if (v('stage4') != null) bal.push(v('stage4') < 3);
+  if (v('frt') != null) bal.push(v('frt') < 15);
+  if (v('sts30') != null && typeof TESTS !== 'undefined' && TESTS.sts30) { try { bal.push(TESTS.sts30.interp(v('sts30'), latest.sts30.det || {})[1] === 'wn'); } catch (e) {} }
   if (bal.length) f.riesgoCaida = bal.some(Boolean);
   if (v('5sts') != null) f.fuerzaBaja = v('5sts') >= ((pat === 'pd' || pat === 'patip') ? 16 : 15);
   if (v('mrcsum') != null && v('mrcsum') < 48) f.fuerzaBaja = true;

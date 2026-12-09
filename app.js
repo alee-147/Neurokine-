@@ -119,7 +119,7 @@ function hrZone(p, fcRep) {
 /* ---------- gráficos de evolución ---------- */
 function cutsFor(t, pat) {
   const pd = pat === 'pd' || pat === 'patip';
-  return ({ '10mwt': [[0.4, 'domiciliaria'], [0.8, 'comunitaria']], berg: [[45, 'riesgo']], fga: [[22, 'riesgo']], dgi: [[19, 'riesgo']], tug: pd ? [[11.5, 'riesgo']] : [[10, 'normal'], [20, 'riesgo alto']], unipodal: [[5, 'normal']], mmsea: [[13, 'alterado']], fab: [[13.5, 'corte FAB-Ch']], gds15: [[6, 'leve'], [10, 'establecida']], barthel: [[35, 'PADDS'], [60, 'leve']], '5sts': [[pd ? 16 : 15, 'riesgo']], abc: [[67, 'riesgo']], tinetti: [[19, 'alto riesgo'], [25, 'bajo riesgo']], moca: [[26, 'corte']], fss: [[4, 'fatiga']], mrcsum: [[48, 'corte']], phq9: [[10, 'derivar']], cvf: [[50, 'VNI']], pim_tos: [[270, 'asistir tos']] })[t] || [];
+  return ({ '10mwt': [[0.4, 'domiciliaria'], [0.8, 'comunitaria']], berg: [[45, 'riesgo']], fga: [[22, 'riesgo']], dgi: [[19, 'riesgo']], tug: pd ? [[11.5, 'riesgo']] : [[10, 'normal'], [20, 'riesgo alto']], unipodal: [[5, 'normal']], mmsea: [[13, 'alterado']], fab: [[13.5, 'corte FAB-Ch']], pull: [[0.5, 'anormal ≥ 1']], push: [[0.5, 'anormal ≥ 1']], stage4: [[3, 'tándem']], frt: [[15, 'alto riesgo'], [25, 'bajo riesgo']], se: [[80, 'independiente']], gds15: [[6, 'leve'], [10, 'establecida']], barthel: [[35, 'PADDS'], [60, 'leve']], '5sts': [[pd ? 16 : 15, 'riesgo']], abc: [[67, 'riesgo']], tinetti: [[19, 'alto riesgo'], [25, 'bajo riesgo']], moca: [[26, 'corte']], fss: [[4, 'fatiga']], mrcsum: [[48, 'corte']], phq9: [[10, 'derivar']], cvf: [[50, 'VNI']], pim_tos: [[270, 'asistir tos']] })[t] || [];
 }
 function chart(t, ms, pat, compact) {
   const T = TESTS[t]; const pts = ms.filter(m => typeof m.v === 'number' && !isNaN(m.v)); if (pts.length < 2) return null;
@@ -132,10 +132,10 @@ function chart(t, ms, pat, compact) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución ${T.n}">`;
   for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ebf2"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="12" text-anchor="end" fill="#5b6478">${f(v)}</text>`; }
   const mc = T.mcid && (!T.mcid.only || T.mcid.only.includes(pat)) ? T.mcid.v : (T.pct ? Math.abs(pts[0].v) * T.pct / 100 : null);
-  if (mc) { const a = Y(Math.min(hi, pts[0].v + mc)), b = Y(Math.max(lo, pts[0].v - mc)); s += `<rect x="${pl}" y="${a}" width="${W - pl - pr}" height="${Math.max(0, b - a)}" fill="#2f49b8" opacity=".07"/><text x="${W - pr - 4}" y="${a + 13}" font-size="11" text-anchor="end" fill="#2f49b8">± ${T.mcid && (!T.mcid.only || T.mcid.only.includes(pat)) ? 'MCID' : T.pct + ' %'} desde la basal</text>`; }
+  if (mc) { const a = Y(Math.min(hi, pts[0].v + mc)), b = Y(Math.max(lo, pts[0].v - mc)); s += `<rect x="${pl}" y="${a}" width="${W - pl - pr}" height="${Math.max(0, b - a)}" fill="#4b2a86" opacity=".07"/><text x="${W - pr - 4}" y="${a + 13}" font-size="11" text-anchor="end" fill="#4b2a86">± ${T.mcid && (!T.mcid.only || T.mcid.only.includes(pat)) ? 'MCID' : T.pct + ' %'} desde la basal</text>`; }
   cuts.forEach(([v, l]) => { if (v < lo || v > hi) return; s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#b42318" stroke-dasharray="5 4" opacity=".7"/><text x="${pl + 4}" y="${Y(v) - 4}" font-size="11" fill="#b42318">${f(v)} ${l}</text>`; });
-  s += `<polyline fill="none" stroke="#2f49b8" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((m, i) => X(xs[i]) + ',' + Y(m.v)).join(' ')}"/>`;
-  pts.forEach((m, i) => { s += `<circle cx="${X(xs[i])}" cy="${Y(m.v)}" r="5" fill="#fff" stroke="#2f49b8" stroke-width="2.5"><title>${fmtD(m.fecha)}: ${f(m.v)}</title></circle>`; });
+  s += `<polyline fill="none" stroke="#4b2a86" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((m, i) => X(xs[i]) + ',' + Y(m.v)).join(' ')}"/>`;
+  pts.forEach((m, i) => { s += `<circle cx="${X(xs[i])}" cy="${Y(m.v)}" r="5" fill="#fff" stroke="#4b2a86" stroke-width="2.5"><title>${fmtD(m.fecha)}: ${f(m.v)}</title></circle>`; });
   const step = Math.ceil(pts.length / 5); pts.forEach((m, i) => { if (i % step === 0 || i === pts.length - 1) s += `<text x="${X(xs[i])}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#5b6478">${fmtD(m.fecha).slice(0, 5)}</text>`; });
   return h('div', { class: 'chart', html: s + '</svg>' });
 }
@@ -232,8 +232,9 @@ function render() {
   ({ list: vList, pac: vPac, ses: vSes, lib: vLib, guia: vGuia, cfg: vCfg, evs: vEvs })[R.v](app);
   if (['list', 'lib', 'guia', 'cfg', 'evs'].includes(R.v)) app.append(nav());
 }
+function tabCenter(tb) { requestAnimationFrame(() => { const on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }); }
 function topbar(title, sub, back, right) {
-  return h('header', { class: 'top' }, back != null ? h('button', { class: 'ib', 'aria-label': 'Volver', onclick: () => go(back) }, ico('back')) : h('div', { class: 'brand' }, 'N'),
+  return h('header', { class: 'top' }, back != null ? h('button', { class: 'ib', 'aria-label': 'Volver', onclick: () => go(back) }, ico('back')) : h('div', { class: 'brand' }, h('img', { src: 'icon-192.png', alt: 'NeuroKine' })),
     h('div', { class: 'tt' }, h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null), right || null);
 }
 function nav() {
@@ -282,9 +283,9 @@ function vPac(app) {
   const p = cur(), pat = patOf(p), a = age(p.d.fechaNac);
   app.append(topbar(CFG.priv ? initials(p.d.nombre) : p.d.nombre, [pat.n.split(' (')[0], a != null ? a + ' años' : null, p.d.fechaEvento ? evol(p.d.fechaEvento) + ' de evolución' : null].filter(Boolean).join(' · '), ''));
   const m = h('main'); app.append(m);
-  const tabs = [['hoy', 'Hoy'], ['eval', 'Evaluación'], ['ses', 'Sesiones'], ['datos', 'Datos']];
-  m.append(h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + (R.tab === k ? ' on' : ''), onclick: () => go('p/' + p.id + '/' + k, true) }, l))));
-  ({ hoy: tHoy, eval: tEval, ses: tSes, datos: tDatos })[R.tab](m, p);
+  const tabs = [['hoy', 'Hoy'], ['eval', 'Evaluación'], ['ses', 'Sesiones'], ['reg', 'Registro'], ['datos', 'Datos']];
+  const tb = h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + (R.tab === k ? ' on' : ''), onclick: () => go('p/' + p.id + '/' + k, true) }, l))); m.append(tb); tabCenter(tb);
+  ({ hoy: tHoy, eval: tEval, ses: tSes, reg: tReg, datos: tDatos })[R.tab](m, p);
 }
 function tHoy(m, p) {
   const pat = patOf(p), L = latestAll(p), F = flagsFrom(L, pat.id), lv = nivelOf(p);
@@ -313,7 +314,7 @@ function tHoy(m, p) {
   }
   const ses = p.ses.filter(s => s.estado === 'cerrada');
   if (ses.length) { const t = ses.map(sessionTotals); m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Dosis de práctica'), h('div', { class: 'stat' }, h('div', null, h('b', null, ses.length), h('span', null, 'sesiones')), h('div', null, h('b', null, Math.round(t.reduce((a, x) => a + x.pasos, 0) / ses.length)), h('span', null, 'pasos/sesión')), h('div', null, h('b', null, Math.round(t.reduce((a, x) => a + x.rep, 0) / ses.length)), h('span', null, 'rep/sesión'))), h('div', { class: 'small mut mt6' }, 'Referencia: la terapia habitual observada da ~32 repeticiones de EESS y ~357 pasos por sesión (Lang 2009); con 1 h se logran > 300 repeticiones de EESS (Birkenmeier 2010).'))); }
-  if (p.goals && p.goals.length) m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Metas'), p.goals.map(g => h('div', { class: 'goal' + (g.ok ? ' ok' : '') }, (g.ok ? '✓ ' : '○ ') + g.txt))));
+  const gsum = goalsSummary(p); if (gsum) m.append(gsum);
   m.append(h('details', { class: 'card det' }, h('summary', null, 'Precauciones y banderas rojas · ' + pat.n.split(' (')[0]), [...pat.prec.map(x => h('div', { class: 'li wn' }, x)), ...pat.red.map(x => h('div', { class: 'li dn' }, '⚠ ' + x))]));
 }
 function tEval(m, p) {
@@ -325,7 +326,9 @@ function tEval(m, p) {
   c.append(h('div', { class: 'lbl mt12' }, 'Lado más afectado'), chips(['Derecho', 'Izquierdo', 'Bilateral', 'No aplica'], v => pf.lado === v, v => { pf.lado = pf.lado === v ? '' : v; save(p); }));
   c.append(h('div', { class: 'grid2 mt12' }, field('Ayuda técnica', inp(pf, 'ayuda', { placeholder: 'Bastón, andador, AFO…' }, () => save(p))), field('Meta del paciente', inp(pf, 'meta', { placeholder: '¿Qué quiere volver a hacer?' }, () => save(p)))));
   m.append(c);
+  m.append(h('button', { class: 'btn full mb8', onclick: () => reportModal(p) }, '📄 Informe de evaluación (PDF)'));
   const pat = patOf(p), L = latestAll(p), bat = battery(p), done = bat.filter(t => L[t]).length;
+  if (typeof RAP !== 'undefined' && RAP[pat.id]) m.append(rapCard(RAP[pat.id], p, L));
   const b = h('div', { class: 'card' }, h('div', { class: 'row sb' }, h('div', { class: 'ct' }, 'Batería sugerida · ' + pat.n.split(' (')[0]), h('span', { class: 'tag' }, done + '/' + bat.length)), h('div', { class: 'bar' }, h('i', { style: `width:${bat.length ? done / bat.length * 100 : 0}%` })));
   const groups = {}; bat.forEach(t => (groups[TESTS[t].dom] = groups[TESTS[t].dom] || []).push(t));
   Object.entries(groups).forEach(([g, ts]) => { b.append(h('div', { class: 'gl' }, g)); ts.forEach(t => b.append(testRow(p, t, L))); });
@@ -337,17 +340,19 @@ function tEval(m, p) {
   if (evo.length) { const e = h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Evolución'), h('div', { class: 'small mut mb8' }, 'Línea roja: punto de corte. Banda azul: cambio menor que la MCID desde la primera medición.'));
     evo.forEach(t => { const ms = measures(p, t), tr = trend(t, p); e.append(h('div', { class: 'evo', onclick: () => testModal(p, t).then(render) }, h('div', { class: 'row sb' }, h('b', null, TESTS[t].n.split(' · ')[0]), tr ? h('span', { class: 'small ' + (tr.good ? 'ok' : 'dn') }, (tr.good ? 'Mejora ' : 'Empeora ') + fmtN(Math.abs(tr.d), 2) + (tr.rel ? ' · ' + tr.rel : '')) : null), chart(t, ms, p.d.pat, true))); });
     m.append(e); }
+  m.append(cifCard(p));
+  m.append(toolsCard());
 }
 function testRow(p, t, L) {
   const T = TESTS[t], m = L[t], it = m ? interp(t, m, p) : null, tr = m ? trend(t, p) : null;
   return h('button', { class: 'trow', onclick: () => testModal(p, t).then(render) },
     h('span', { class: 'dot ' + (m ? (it ? it[1] : 'ok') : 'pend') }),
-    h('span', { class: 'grow' }, h('span', { class: 'tn' }, T.n), m ? h('span', { class: 'small mut' }, fmtD(m.fecha) + (it ? ' · ' + it[0] : '')) : h('span', { class: 'small mut' }, 'Pendiente · ~' + T.min + ' min')),
+    h('span', { class: 'grow' }, h('span', { class: 'tn' }, T.n, typeof CORE !== 'undefined' && CORE.includes(t) ? h('span', { class: 'core', title: 'Core set ANPT' }, ' ★') : null), m ? h('span', { class: 'small mut' }, fmtD(m.fecha) + (it ? ' · ' + it[0] : '')) : h('span', { class: 'small mut' }, 'Pendiente · ~' + T.min + ' min')),
     m ? h('span', { class: 'tv' }, fmtVal(t, m), tr && tr.rel ? h('span', { class: 'small ' + (tr.good ? 'ok' : 'dn') }, tr.rel) : null) : h('span', { class: 'tag mu' }, 'Medir'));
 }
 /* ---------- registro de un test ---------- */
 function testModal(p, t, opt) {
-  opt = opt || {}; const pat = p ? p.d.pat : (opt.pat || ''); const T = TESTS[t]; const m = { t, fecha: today(), det: {} }; const body = h('div');
+  opt = opt || {}; const pat = p ? p.d.pat : (opt.pat || ''); const T = TESTS[t]; const m = { t, fecha: today(), nota: opt.nota || '', det: opt.pre ? Object.assign({}, opt.pre) : {} }; const body = h('div');
   const PR = PROTO[t];
   if (PR) body.append(h('details', { class: 'proto', open: !p || CFG.protoOpen ? true : null }, h('summary', null, 'Cómo se realiza'),
     PR.mat ? h('div', { class: 'small' }, h('b', null, 'Material: '), PR.mat) : null,
@@ -359,12 +364,13 @@ function testModal(p, t, opt) {
   let compute = () => num(m.det.v);
   if (T.ref) body.append(h('div', { class: 'ref' }, T.ref));
   if (T.mcid) body.append(h('div', { class: 'ref' }, 'MCID: ' + String(T.mcid.v).replace('.', ',') + ' ' + (T.unit || '') + ' · ' + T.mcid.src));
-  const numIn = (k, l, ph) => { const i = h('input', { type: 'text', inputmode: 'decimal', placeholder: ph || '' }); i.oninput = () => { m.det[k] = i.value; show(); }; return field(l, i); };
+  const numIn = (k, l, ph) => { const i = h('input', { type: 'text', inputmode: 'decimal', placeholder: ph || '', value: m.det[k] ?? '' }); i.oninput = () => { m.det[k] = i.value; show(); }; return field(l, i); };
+  if (T.ask) T.ask.forEach(([k, l, opts]) => { if (k === 'edad' && p && p.d && p.d.fechaNac) m.det.edad = Math.floor((Date.now() - new Date(p.d.fechaNac)) / 31557600000); body.append(opts ? h('div', null, h('div', { class: 'lbl' }, l), chips(opts, v => m.det[k] === v, v => { m.det[k] = v; show(); })) : (() => { const i = h('input', { type: 'text', inputmode: 'decimal', value: m.det[k] ?? '' }); i.oninput = () => { m.det[k] = i.value; show(); }; return field(l, i); })()); });
   switch (T.t) {
     case 'num': body.append(numIn('v', 'Resultado (' + (T.unit || '') + ')')); break;
     case 'moca': { body.append(numIn('v', 'Puntaje bruto (/30)')); const cb = h('input', { type: 'checkbox' }); cb.onchange = () => { m.det.edu = cb.checked; show(); }; body.append(h('label', { class: 'row' }, cb, '≤ 12 años de escolaridad (+1)')); compute = () => { const n = num(m.det.v); return n == null ? null : Math.min(30, n + (m.det.edu ? 1 : 0)); }; break; }
-    case 'sel': body.append(chips(T.o, v => m.det.v === v, v => { m.det.v = v; show(); }, 'col')); compute = () => m.det.v ?? null; break;
-    case 'multi': T.f.forEach(f => body.append(numIn(f.k, f.l))); compute = () => T.sumk ? (T.sumk.some(k => num(m.det[k]) != null) ? T.sumk.reduce((a, k) => a + (num(m.det[k]) || 0), 0) : null) : T.sum ? (T.f.some(f => num(m.det[f.k]) != null) ? T.f.reduce((a, f) => a + (num(m.det[f.k]) || 0), 0) : null) : num(m.det.v); break;
+    case 'sel': body.append(chips(T.o, v => m.det.v === v, v => { m.det.v = v; show(); }, 'col opt')); compute = () => m.det.v ?? null; break;
+    case 'multi': T.f.forEach(f => body.append(numIn(f.k, f.l))); compute = () => T.calc ? T.calc(m.det) : T.sumk ? (T.sumk.some(k => num(m.det[k]) != null) ? T.sumk.reduce((a, k) => a + (num(m.det[k]) || 0), 0) : null) : T.sum ? (T.f.some(f => num(m.det[f.k]) != null) ? T.f.reduce((a, f) => a + (num(m.det[f.k]) || 0), 0) : null) : num(m.det.v); break;
     case 'bil': body.append(h('div', { class: 'grid2' }, numIn('d', 'Derecha (' + T.unit + ')'), numIn('i', 'Izquierda (' + T.unit + ')')));
       compute = () => { const d = num(m.det.d), i = num(m.det.i); if (T.vmin) return d != null && i != null ? Math.min(d, i) : (d ?? i); const lado = p && p.perfil && p.perfil.lado; if (lado === 'Derecho' && d != null) return d; if (lado === 'Izquierdo' && i != null) return i; if (d != null && i != null) return (d + i) / 2; return d ?? i; }; break;
     case 'walk': body.append(h('div', { class: 'grid2' }, numIn('s', 'Tiempo (s)'), numIn('dist', 'Distancia cronometrada (m)', '10')), h('div', { class: 'grid2' }, numIn('pasos', 'N.º de pasos (opcional)'), field('Ayuda técnica', inp(m.det, 'ayuda'))));
@@ -375,8 +381,9 @@ function testModal(p, t, opt) {
       compute = () => { const a = num(m.det.ps), b = num(m.det.pd), c = num(m.det.bs), d = num(m.det.bd); if (a == null || c == null) return null; m.det.hipo = a - c >= 20 || (b != null && d != null && b - d >= 10); return a - c; }; break;
     case 'items': {
       m.det.items = T.items.map(() => null);
-      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = !dsc && PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, v + ' · ' + dsc[k]]) : T.od ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc || T.od ? 'col opt' : 'sm'))); });
-      compute = () => { const a = m.det.items.filter(x => x != null); if (!a.length) return null; const s = a.reduce((x, y) => x + y, 0); return T.mean ? Math.round(s / a.length * 10) / 10 : s; }; break;
+      if (T.sm && T.od) body.append(h('div', { class: 'hint' }, Object.entries(T.od).map(([k, v]) => k + ' ' + v).join(' · ')));
+      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = !dsc && PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, v + ' · ' + dsc[k]]) : T.od && !T.sm ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc || (T.od && !T.sm) ? 'col opt' : 'sm'))); });
+      compute = () => { if (T.calc) return T.calc(m.det.items, m.det); const a = m.det.items.filter(x => x != null); if (!a.length) return null; const s = a.reduce((x, y) => x + y, 0); return T.mean ? Math.round(s / a.length * 10) / 10 : s; }; break;
     }
     case 'sara': {
       const it = [['Marcha', 8], ['Postura', 6], ['Sedestación', 4], ['Habla', 6]], bi = [['Persecución del dedo', 4], ['Dedo–nariz', 4], ['Movimientos alternantes', 4], ['Talón–rodilla', 4]];
@@ -396,6 +403,7 @@ function testModal(p, t, opt) {
     }
   }
   body.append(h('div', { class: 'grid2 mt12' }, field('Fecha', inp(m, 'fecha', { type: 'date' })), field('Nota', inp(m, 'nota', { placeholder: 'Ayuda técnica, condiciones…' }))), res);
+  if (opt.pre) show();
   const hist = p ? measures(p, t).reverse() : [];
   if (p) { const ch = chart(t, measures(p, t), pat); if (ch) body.append(h('div', { class: 'gl mt12' }, 'Evolución'), ch); }
   let target = null;
@@ -430,9 +438,7 @@ function tDatos(m, p) {
     h('div', { class: 'grid2' }, field('Cuidador / contacto', inp(d, 'cuidador', null, () => save(p))), field('Teléfono', inp(d, 'tel', { type: 'tel' }, () => save(p)))),
     field('Notas', (() => { const t = h('textarea', { rows: 3 }); t.value = d.notas || ''; t.oninput = () => { d.notas = t.value; save(p); }; return t; })()));
   m.append(c);
-  const g = h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Metas SMART'), h('div', { class: 'small mut mb8' }, 'Pactadas con el paciente, medibles y con plazo. Ej.: "Caminar 300 m hasta el almacén con bastón en 6 semanas (6MWT ≥ 300 m)".'));
-  const draw = () => { g.querySelectorAll('.goalrow,.addg').forEach(x => x.remove()); (p.goals || []).forEach((x, i) => { const cb = h('input', { type: 'checkbox' }); cb.checked = !!x.ok; cb.onchange = () => { x.ok = cb.checked; save(p); }; const t = h('input', { type: 'text', value: x.txt }); t.oninput = () => { x.txt = t.value; save(p); }; g.append(h('div', { class: 'goalrow' }, cb, t, h('button', { class: 'x', onclick: () => { p.goals.splice(i, 1); save(p); draw(); } }, '×'))); }); g.append(h('button', { class: 'btn sm addg', onclick: () => { (p.goals = p.goals || []).push({ txt: '', ok: false }); save(p); draw(); } }, '+ Meta')); };
-  draw(); m.append(g);
+  m.append(goalsEditor(p));
   m.append(h('div', { class: 'row mt12' }, h('button', { class: 'btn sm', onclick: () => exportBackup([p]) }, 'Exportar paciente'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Eliminar paciente', 'Se borrará la ficha completa de este dispositivo.', 'Eliminar', true)) { P.delete(p.id); await DB.del(p.id); go('', true); } } }, 'Eliminar paciente')));
 }
 
@@ -549,7 +555,7 @@ function homeProgram(p, s, mode) {
   const foot = `\n\nDetente y avisa si sientes dolor en el pecho, falta de aire que no pasa, mareo fuerte, o si aparece algo nuevo como debilidad, dificultad para hablar o ver.\n${CFG.prof ? '\n' + CFG.prof : ''}`;
   const txt = head + '\n' + body + foot;
   if (mode === 'copy') { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copiado: pégalo en WhatsApp o correo'), () => modal('Programa', h('textarea', { rows: 14, class: 'full' }, txt), [{ l: 'Cerrar', v: true }])); return; }
-  const pr = $('#print'); pr.innerHTML = ''; pr.append(h('h1', null, 'Programa de ejercicios para la casa'), h('p', null, (nm ? nm + ' · ' : '') + fmtD(today())), h('p', null, 'Hazlos con calma y de forma segura. Lo más importante es repetir muchas veces, todos los días que puedas.'),
+  const pr = $('#print'); pr.innerHTML = ''; pr.className = ''; pr.append(h('h1', null, 'Programa de ejercicios para la casa'), h('p', null, (nm ? nm + ' · ' : '') + fmtD(today())), h('p', null, 'Hazlos con calma y de forma segura. Lo más importante es repetir muchas veces, todos los días que puedas.'),
     ...ex.map((e, i) => h('div', { class: 'pex' }, h('h2', null, (i + 1) + '. ' + e.n), h('p', null, h('b', null, 'Cuánto: '), e.dosis), h('p', null, h('b', null, 'Cómo: '), e.desc), e.prec ? h('p', null, h('b', null, 'Cuidado: '), e.prec) : null, h('div', { class: 'boxes' }, 'L ☐  M ☐  M ☐  J ☐  V ☐  S ☐  D ☐'))),
     h('p', { class: 'warn' }, 'Detente y avisa si sientes dolor en el pecho, falta de aire que no pasa, mareo fuerte, o si aparece algo nuevo como debilidad, dificultad para hablar o ver.'), CFG.prof ? h('p', null, CFG.prof) : null);
   setTimeout(() => { try { window.print(); } catch (e) { toast('No se pudo abrir la impresión'); } }, 80);
@@ -560,6 +566,7 @@ let LE = { q: '', pat: '' };
 function vEvs(app) {
   app.append(topbar('Evaluar', 'Tests con protocolo y cálculo, sin abrir un paciente')); const m = h('main'); app.append(m);
   m.append(h('div', { class: 'ref' }, 'Calcula e interpreta cualquier test. El resultado no se guarda salvo que elijas un paciente al final.'));
+  m.append(toolsCard());
   const ps = h('select', null, h('option', { value: '' }, 'Todas las patologías'), PATS.filter(x => x.id !== 'otra').map(x => h('option', { value: x.id }, x.n))); ps.value = LE.pat;
   const si = h('input', { class: 'search', type: 'search', placeholder: 'Buscar test (ej.: Berg, 10MWT, MoCA)', value: LE.q });
   const list = h('div'); m.append(si, ps, list);
@@ -619,10 +626,10 @@ const BCOL = { frontal: '#dbe4ff', parietal: '#e3f5ec', occipital: '#fff1d6', te
 const LCOL = { frontal: '#dbe4ff', parietal: '#e3f5ec', temporal: '#fde4e1', occipital: '#fff1d6', medial: '#f9dff0', gbn: '#bfe3ef', talh: '#d9d2f5', sb: '#f3e7c4', cerebelo: '#efe4fb', tronco: '#d3ead9', medula: '#dfe7f3', vasc: '#eeeeee' };
 const RMAP = () => (RMAP.m = RMAP.m || Object.fromEntries(REG.map(r => [r.id, r])));
 function vSvg(V, sel) {
-  const RM = RMAP(); const ol = 'stroke="#2f49b8" stroke-width="2.6"', of = 'stroke="#7d869c" stroke-width="0.9"';
+  const RM = RMAP(); const ol = 'stroke="#4b2a86" stroke-width="2.6"', of = 'stroke="#7d869c" stroke-width="0.9"';
   const shp = x => { const on = x.r && sel === x.r; const st = x.deco ? 'stroke="#a9b0c2" stroke-width="1"' : (on ? ol : of);
     const fill = x.f || (x.r ? LCOL[RM[x.r].lob] : VCOL.cortex); const da = x.r && !x.deco ? ` data-r="${x.r}" style="cursor:pointer"` : ' pointer-events="none"';
-    if (x.s) return `<path d="${x.s}" fill="none" stroke="${on ? '#2f49b8' : fill}" stroke-width="${x.w || 4}" stroke-linecap="round" pointer-events="none"/>` + (x.r ? `<path d="${x.s}" fill="none" stroke="transparent" stroke-width="16"${da}/>` : '');
+    if (x.s) return `<path d="${x.s}" fill="none" stroke="${on ? '#4b2a86' : fill}" stroke-width="${x.w || 4}" stroke-linecap="round" pointer-events="none"/>` + (x.r ? `<path d="${x.s}" fill="none" stroke="transparent" stroke-width="16"${da}/>` : '');
     if (x.e) return `<ellipse cx="${x.e[0]}" cy="${x.e[1]}" rx="${x.e[2]}" ry="${x.e[3]}" fill="${fill}" ${st}${da}/>`;
     if (x.c) return `<circle cx="${x.c[0]}" cy="${x.c[1]}" r="${x.c[2]}" fill="${fill}" ${st}${da}/>`;
     return `<path d="${x.d}" fill="${fill}" ${st}${da}/>`; };
@@ -630,7 +637,7 @@ function vSvg(V, sel) {
   let s = `<svg viewBox="${V.vb}" role="img" aria-label="${V.t}: ${V.note}">` + body;
   if (V.mir) s += `<g transform="translate(360 0) scale(-1 1)">${body}</g>`;
   let n = 0; V.sh.forEach(x => { if (!x.l) return; n++; const on = sel === x.r; const [bx, by] = x.at;
-    s += `<g data-r="${x.r}" style="cursor:pointer"><circle cx="${bx}" cy="${by}" r="7" fill="${on ? '#2f49b8' : '#fff'}" stroke="#2f49b8" stroke-width="1"/><text x="${bx}" y="${by + 2.9}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${on ? '#fff' : '#2f49b8'}">${n}</text></g>`; });
+    s += `<g data-r="${x.r}" style="cursor:pointer"><circle cx="${bx}" cy="${by}" r="7" fill="${on ? '#4b2a86' : '#fff'}" stroke="#4b2a86" stroke-width="1"/><text x="${bx}" y="${by + 2.9}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${on ? '#fff' : '#4b2a86'}">${n}</text></g>`; });
   const ori = V.ori || (GV === 'med' ? ['anterior', 'posterior', 'h'] : GV === 'axi' ? ['anterior', 'posterior', 'v'] : GV === 'tro' ? ['dorsal', 'ventral', 'v'] : null);
   if (ori) s += ori[2] === 'h' ? `<text x="${vx + 3}" y="${vy + 9}" font-size="8" fill="#5b6478">${ori[0]}</text><text x="${vx + vw - 3}" y="${vy + 9}" font-size="8" fill="#5b6478" text-anchor="end">${ori[1]}</text>`
     : `<text x="${vx + 3}" y="${vy + 9}" font-size="8" fill="#5b6478">${ori[0]}</text><text x="${vx + 3}" y="${vy + vh - 3}" font-size="8" fill="#5b6478">${ori[1]}</text>`;
@@ -646,7 +653,7 @@ function gCerebro(m) {
   const latView = () => {
     const svgW = h('div', { class: 'brain' });
     let s = '<svg viewBox="40 30 330 262" role="img" aria-label="Mapa del encéfalo, vista lateral izquierda">';
-    Object.entries(BRAIN).forEach(([k, d]) => { s += `<path d="${d}" fill="${BCOL[k]}" stroke="${GSEL === k ? '#2f49b8' : '#8a94ad'}" stroke-width="${GSEL === k ? 3 : 1.4}" data-k="${k}" style="cursor:pointer"/>`; });
+    Object.entries(BRAIN).forEach(([k, d]) => { s += `<path d="${d}" fill="${BCOL[k]}" stroke="${GSEL === k ? '#4b2a86' : '#8a94ad'}" stroke-width="${GSEL === k ? 3 : 1.4}" data-k="${k}" style="cursor:pointer"/>`; });
     Object.entries(BLAB).forEach(([k, [x, y]]) => { s += `<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="#141a2b" pointer-events="none" font-weight="${GSEL === k ? 700 : 500}">${LOBES[k].replace('Lóbulo ', '').replace('Tronco encefálico', 'Tronco')}</text>`; });
     s += '<text x="64" y="48" font-size="10" fill="#5b6478">anterior</text><text x="330" y="48" font-size="10" fill="#5b6478">posterior</text></svg>';
     svgW.innerHTML = s; svgW.querySelectorAll('path').forEach(p => p.onclick = () => { GSEL = GSEL === p.dataset.k ? '' : p.dataset.k; draw(); });
@@ -693,18 +700,35 @@ function gConceptos(m) {
   m.append(si, cat, list); draw();
 }
 let GC = { q: '', c: '' };
+const rapMin = r => r.t.reduce((a, t) => a + (TESTS[t] ? TESTS[t].min || 0 : 0), 0);
+function rapCard(r, p, L) {
+  const ts = r.t.filter(t => TESTS[t]); const done = p ? ts.filter(t => L[t]).length : 0;
+  const c = h('details', { class: 'card det rap', open: !p || done < ts.length ? true : null }, h('summary', null, '⚡ Evaluación rápida de 1.ª sesión · ≈ ' + rapMin(r) + ' min' + (p ? ' · ' + done + '/' + ts.length : '')),
+    h('div', { class: 'small mt6' }, r.q));
+  if (p) ts.forEach(t => c.append(testRow(p, t, L)));
+  else c.append(h('div', { class: 'chips mt12' }, ts.map(t => h('button', { class: 'chip', onclick: () => testModal(null, t) }, '📋 ' + TESTS[t].n.split(' · ')[0].split(' (')[0] + ' · ' + TESTS[t].min + ' min'))));
+  if (r.n) c.append(h('div', { class: 'li wn mt6' }, r.n));
+  c.append(h('div', { class: 'small mut mt6' }, 'Tiempos aproximados. Completa la batería en las sesiones siguientes.'));
+  return c;
+}
+function rapTable() {
+  return h('details', { class: 'card det' }, h('summary', null, 'Evaluación rápida de 1.ª sesión por patología'),
+    ...PATS.filter(x => RAP[x.id]).map(x => { const r = RAP[x.id]; return h('div', { class: 'li' }, h('div', { class: 'row sb' }, h('b', null, x.n.split(' (')[0]), h('span', { class: 'tag' }, '≈ ' + rapMin(r) + ' min')),
+      h('div', { class: 'small mt6' }, r.t.filter(t => TESTS[t]).map(t => TESTS[t].n.split(' · ')[0].split(' (')[0]).join(' · ')), h('div', { class: 'small mut mt6' }, r.q)); }),
+    h('div', { class: 'ref mt6' }, 'Elegidos por rapidez, bajo costo de material y valor pronóstico o de seguridad (caídas, marcha, fuerza funcional). Tiempos aproximados por test.'));
+}
 function gSignos(m) {
-  [['Signos y síndromes', ['nm', 'atx', 'mar', 'afa', 'pc']], ['Exploración cognitiva', ['fe', 'gp']], ['Epilepsia y crisis', ['cri', 'dif', 'dep']], ['Neuroanatomía general', ['div', 'cel', 'irr', 'sis']]].forEach(([g, ids]) => { m.append(h('div', { class: 'gl' }, g));
+  [['Signos y síndromes', ['nm', 'atx', 'mar', 'afa', 'pc']], ['Exploración segmentaria', ['derm', 'refl']], ['Fármacos y sesión', ['farm']], ['Exploración cognitiva', ['fe', 'gp']], ['Evaluación funcional', ['qk', 'pdt']], ['Epilepsia y crisis', ['cri', 'dif', 'dep']], ['Neuroanatomía general', ['div', 'cel', 'irr', 'sis']]].forEach(([g, ids]) => { m.append(h('div', { class: 'gl' }, g)); if (ids.includes('qk')) m.append(rapTable());
     SIGNS.filter(s => ids.includes(s.id)).forEach(s => m.append(h('details', { class: 'card det', open: s.id === 'nm' ? true : null }, h('summary', null, s.t),
       h('div', { class: 'tblw' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, s.cols.map(c => h('th', null, c)))), h('tbody', null, s.rows.map(r => h('tr', null, r.map((c, i) => i ? h('td', null, c) : h('th', null, c))))))),
       s.nota ? h('div', { class: 'ref mt6' }, s.nota) : null))); });
 }
 let QZ = { ok: 0, n: 0 };
 function gRepaso(m) {
-  let mode = 'quiz'; const box = h('div');
-  const sw = chips([['quiz', 'Quiz: signo → estructura'], ['cards', 'Tarjetas: estructura → funciones'], ['conc', 'Tarjetas: conceptos']], v => mode === v, v => { mode = v; draw(); });
+  let mode = QZ.mode || 'srs'; const box = h('div');
+  const sw = chips([['srs', 'Repaso espaciado'], ['quiz', 'Quiz: signo → estructura'], ['cards', 'Tarjetas: estructura → funciones'], ['conc', 'Tarjetas: conceptos']], v => mode === v, v => { mode = v; QZ.mode = v; draw(); });
   const QR = REG.filter(r => !r.gen);
-  const draw = () => { box.innerHTML = '';
+  const draw = () => { box.innerHTML = ''; if (mode === 'srs') return gSrs(box);
     if (mode === 'quiz') {
       const r = QR[Math.floor(Math.random() * QR.length)]; const pool = shuffle(QR.filter(x => x.id !== r.id && x.lob !== 'vasc' === (r.lob !== 'vasc'))).slice(0, 3); const opts = shuffle([r, ...pool]);
       const fb = h('div'); let done = false;
@@ -722,15 +746,17 @@ function gRepaso(m) {
   m.append(sw, h('div', { class: 'mt12' }, box)); draw();
 }
 function vGuia(app) {
-  const SUBT = { cerebro: 'Neuroanatomía funcional', conceptos: 'Conceptos y definiciones', signos: 'Tablas de estudio', repaso: 'Repaso' };
+  const SUBT = { cerebro: 'Neuroanatomía funcional', conceptos: 'Conceptos y definiciones', signos: 'Tablas de estudio', localizar: 'Localizar la lesión', casos: 'Casos clínicos', repaso: 'Repaso' };
   if (!R.id || SUBT[R.id]) {
     app.append(topbar('Estudio', 'Patologías, cerebro, conceptos, tablas y repaso')); const m = h('main'); app.append(m);
-    const tabs = [['', 'Patologías'], ['cerebro', 'Cerebro'], ['conceptos', 'Conceptos'], ['signos', 'Tablas'], ['repaso', 'Repaso']];
-    m.append(h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + ((R.id || '') === k ? ' on' : ''), onclick: () => go(k ? 'guia/' + k : 'guia', true) }, l))));
+    const tabs = [['', 'Patologías'], ['cerebro', 'Cerebro'], ['conceptos', 'Conceptos'], ['signos', 'Tablas'], ['localizar', 'Localizar'], ['casos', 'Casos'], ['repaso', 'Repaso']];
+    const tb = h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + ((R.id || '') === k ? ' on' : ''), onclick: () => go(k ? 'guia/' + k : 'guia', true) }, l))); m.append(tb); tabCenter(tb);
     if (R.id === 'cerebro') return gCerebro(m);
     if (R.id === 'conceptos') return gConceptos(m);
     if (R.id === 'signos') return gSignos(m);
     if (R.id === 'repaso') return gRepaso(m);
+    if (R.id === 'localizar') return gLocalizar(m);
+    if (R.id === 'casos') return gCasos(m);
     return gPatList(m);
   }
   if (R.id && PAT[R.id]) {
@@ -742,7 +768,8 @@ function vGuia(app) {
         h('div', { class: 'small mt6' }, F.def), ...sec('Fisiopatología', F.fis), ...sec('Clínica', F.clin), ...sec('Diagnóstico y clasificación', F.dx), ...sec('Evolución y pronóstico', F.curso),
         h('div', { class: 'gl' }, 'Fuentes'), h('div', { class: 'src' }, F.src.map(([t, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t))))); }
     if (PATREG[x.id]) m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Estructuras relacionadas'), h('div', { class: 'chips' }, PATREG[x.id].map(id => REG.find(r => r.id === id)).filter(Boolean).map(r => h('button', { class: 'chip', onclick: () => regModal(r) }, r.n.split(' (')[0])))));
-    m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Evaluación sugerida'), h('div', { class: 'chips' }, x.bat.map(t => h('span', { class: 'chip ro' }, TESTS[t] ? TESTS[t].n.split(' · ')[0] : t)))));
+    if (typeof RAP !== 'undefined' && RAP[x.id]) m.append(rapCard(RAP[x.id], null));
+    m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Evaluación completa sugerida'), h('div', { class: 'chips' }, x.bat.map(t => h('span', { class: 'chip ro' }, (TESTS[t] ? TESTS[t].n.split(' · ')[0] : t) + (CORE.includes(t) ? ' ★' : '')))), h('div', { class: 'small mut mt6' }, '★ Core set ANPT: medidas mínimas recomendadas para adultos con condiciones neurológicas (Berg, ABC, FGA, 10MWT, 6MWT, 5×STS).')));
     m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Rehabilitación y dosis'), x.dosis.map(d => h('div', { class: 'li' }, d))));
     if (x.prec.length) m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Precauciones'), x.prec.map(d => h('div', { class: 'li wn' }, d))));
     if (x.red.length) m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Banderas rojas'), x.red.map(d => h('div', { class: 'li dn' }, '⚠ ' + d))));
@@ -761,13 +788,14 @@ function gPatList(m) {
 /* ================= ajustes y respaldo ================= */
 function vCfg(app) {
   app.append(topbar('Ajustes')); const m = h('main'); app.append(m);
-  m.append(h('div', { class: 'card' }, field('Tu nombre (aparece en el programa para la casa)', inp(CFG, 'prof', { placeholder: 'Klgo. Nombre Apellido' }, saveCfg)),
+  m.append(h('div', { class: 'card' }, field('Tu nombre (aparece en el programa para la casa y en los informes)', inp(CFG, 'prof', { placeholder: 'Klgo. Nombre Apellido' }, saveCfg)),
+    h('div', { class: 'grid2' }, field('RUT o registro SIS (informes)', inp(CFG, 'rut', { placeholder: 'Opcional' }, saveCfg)), field('Centro', inp(CFG, 'centro', { placeholder: 'Opcional' }, saveCfg))),
     h('label', { class: 'row mt12' }, inp(CFG, 'priv', { type: 'checkbox' }, saveCfg), 'Mostrar solo iniciales de los pacientes'),
     h('label', { class: 'row mt12' }, inp(CFG, 'protoOpen', { type: 'checkbox' }, saveCfg), 'Mostrar siempre abierto el protocolo "Cómo se realiza"')));
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Respaldo'), h('div', { class: 'small mut mb8' }, 'Los datos quedan solo en este dispositivo. Exporta un respaldo seguido y guárdalo en un lugar protegido. ' + (CFG.lastBackup ? 'Último: ' + new Date(CFG.lastBackup).toLocaleString('es-CL') + '.' : '')),
     h('div', { class: 'row' }, h('button', { class: 'btn pr', onclick: () => exportBackup() }, 'Exportar respaldo'), h('button', { class: 'btn', onclick: importBackup }, 'Importar'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.7 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.9.4 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];

@@ -10,3 +10,10 @@ NeuroKine – cómo instalarla (5 minutos, gratis)
    Usa Ajustes > Exportar respaldo seguido (el archivo contiene datos de salud: guárdalo protegido).
 
 Para actualizar: arrastra la carpeta nueva al mismo sitio (pestaña "Deploys"). Tus datos no se borran.
+
+
+Herramientas con sensores (Evaluar > Herramientas con el teléfono):
+- Requieren abrir la app desde el enlace https de Netlify.
+- En iPhone, al iniciar la primera medición Safari pide permiso de "Movimiento y orientación": acéptalo.
+- Si lo rechazaste: Ajustes > Safari > Configuración de sitios web > Movimiento y orientación.
+- Son medidas complementarias: valida contra tu cronómetro y los tests estándar.
