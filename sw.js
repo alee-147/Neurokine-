@@ -1,6 +1,6 @@
 // NeuroKine service worker: funciona sin conexión. Sube VERSION al publicar cambios.
-const VERSION = 'neurokine-v1.9.4';
-const FILES = ['./', './index.html', './app.js', './data-tests.js', './data-ex.js', './data-pat.js', './data-proto.js', './data-neuro.js', './data-gloss.js', './data-fisio.js', './tools.js', './clin.js', './report.js', './study.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
+const VERSION = 'neurokine-v1.11.0';
+const FILES = ['./', './index.html', './app.js', './data-tests.js', './data-ex.js', './data-pat.js', './data-proto.js', './data-neuro.js', './data-gloss.js', './data-fisio.js', './data-farm.js', './data-derm.js', './data-pict.js', './tools.js', './clin.js', './report.js', './study.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

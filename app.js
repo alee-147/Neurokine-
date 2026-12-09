@@ -85,6 +85,7 @@ function latestAll(p) { const L = {}; for (const m of (p.med || [])) { const x =
 function interp(t, m, p) { const T = TESTS[t]; if (!T || !T.interp || m.v == null) return null; try { return T.interp(m.v, m.det, { pat: p.d.pat, age: age(p.d.fechaNac) }); } catch (e) { return null; } }
 function fmtVal(t, m) {
   const T = TESTS[t]; if (!m) return '—';
+  if (T.fv && m.v != null) return T.fv(m.v);
   if (T.t === 'sel') { const o = T.o.find(x => x[0] === m.v); return o ? o[1].split(' · ')[0] : String(m.v); }
   if (T.t === 'list') return (m.det && m.det.rows ? m.det.rows.filter(r => r[0]).length : 0) + ' registros';
   if (T.t === 'bil' && m.det) return `D ${fmtN(m.det.d, 1)} · I ${fmtN(m.det.i, 1)} ${T.unit}`;
@@ -382,7 +383,7 @@ function testModal(p, t, opt) {
     case 'items': {
       m.det.items = T.items.map(() => null);
       if (T.sm && T.od) body.append(h('div', { class: 'hint' }, Object.entries(T.od).map(([k, v]) => k + ' ' + v).join(' · ')));
-      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = !dsc && PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, v + ' · ' + dsc[k]]) : T.od && !T.sm ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc || (T.od && !T.sm) ? 'col opt' : 'sm'))); });
+      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = !dsc && PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, String(v).replace('.', ',') + ' · ' + dsc[k]]) : T.od && !T.sm ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc ? (dsc.every(d => String(d).length <= 14) ? '' : 'col opt') : (T.od && !T.sm) ? 'col opt' : 'sm'))); });
       compute = () => { if (T.calc) return T.calc(m.det.items, m.det); const a = m.det.items.filter(x => x != null); if (!a.length) return null; const s = a.reduce((x, y) => x + y, 0); return T.mean ? Math.round(s / a.length * 10) / 10 : s; }; break;
     }
     case 'sara': {
@@ -394,10 +395,14 @@ function testModal(p, t, opt) {
     }
     case 'list': {
       const LC = T.lc || [{ l: T.cols[0] }, { l: T.cols[1], o: T.o }, { l: T.cols[2], o: T.o }]; const blank = () => LC.map(() => '');
-      const prev = p ? L0(p, t) : null; m.det.rows = prev ? JSON.parse(JSON.stringify(prev.det.rows || [])) : [blank(), blank()];
+      const prev = p ? L0(p, t) : null; m.det.rows = prev ? JSON.parse(JSON.stringify(prev.det.rows || [])) : T.rows0 ? T.rows0.map(g => { const r = blank(); r[0] = g; return r; }) : [blank(), blank()];
+      if (T.leg) body.append(h('div', { class: 'leg' }, T.leg.map(([k, d]) => h('div', null, h('b', null, k), h('span', null, d)))));
+      const dlid = 'dl-' + t; if (T.sug || T.rows0) body.append(h('datalist', { id: dlid }, (T.sug || T.rows0).map(x => h('option', { value: x }))));
+      if (T.rows0 && !prev) body.append(h('div', { class: 'small mut mb8' }, 'Grupos sugeridos: completa los que evalúes y elimina (×) los que no.'));
       const tb = h('div'); const draw = () => { tb.innerHTML = ''; m.det.rows.forEach((r, i) => {
-        const cells = LC.map((c, j) => { if (c.o) { const x = h('select', null, h('option', { value: '' }, c.l + ' —'), c.o.map(o => h('option', { value: o }, (j ? c.l + ' ' : '') + o))); x.value = r[j] || ''; x.onchange = () => r[j] = x.value; return x; } const x = h('input', { type: 'text', value: r[j] || '', placeholder: c.l, inputmode: c.n ? 'decimal' : 'text' }); x.oninput = () => r[j] = x.value; return x; });
-        tb.append(h('div', { class: 'lrow', style: `grid-template-columns:1.3fr ${LC.slice(1).map(() => '1fr').join(' ')} 36px` }, cells, h('button', { class: 'x', onclick: () => { m.det.rows.splice(i, 1); draw(); } }, '×'))); });
+        const cells = LC.map((c, j) => { if (c.o) { const x = h('select', null, h('option', { value: '' }, c.l + ' —'), c.o.map(o => h('option', { value: o }, (j ? c.l + ' ' : '') + o))); x.value = r[j] || ''; x.onchange = () => r[j] = x.value; return x; } const x = h('input', { type: 'text', value: r[j] || '', placeholder: c.l, inputmode: c.n ? 'decimal' : 'text', list: j === 0 && (T.sug || T.rows0) ? dlid : null }); x.oninput = () => r[j] = x.value; return x; });
+        if (T.rows0 || T.sug) { cells[0].style.gridColumn = '1 / -1'; cells[0].classList.add('lname'); }
+        tb.append(h('div', { class: 'lrow' + (T.rows0 || T.sug ? ' wide' : ''), style: T.rows0 || T.sug ? `grid-template-columns:${LC.slice(1).map(() => '1fr').join(' ')} 36px` : `grid-template-columns:1.3fr ${LC.slice(1).map(() => '1fr').join(' ')} 36px` }, cells, h('button', { class: 'x', onclick: () => { m.det.rows.splice(i, 1); draw(); } }, '×'))); });
         tb.append(h('button', { class: 'btn sm', onclick: () => { m.det.rows.push(blank()); draw(); } }, '+ Fila')); };
       draw(); body.append(tb); compute = () => null; break;
     }
@@ -514,14 +519,14 @@ function sRun(m, p, s) {
     if (timed) {
       const pb = h('button', { class: 'btn big' + (it._run ? ' on' : '') }, ico(it._run ? 'pause' : 'play'), it._run ? 'Pausa' : 'Iniciar');
       pb.onclick = () => { if (it._run) { it.time += (Date.now() - it._run) / 1000; it._run = null; } else { s.items.forEach(x => { if (x._run) { x.time += (Date.now() - x._run) / 1000; x._run = null; } }); it._run = Date.now(); } save(p); render(); };
-      ctr = h('div', { class: 'ctr' }, pb, h('button', { class: 'btn', onclick: () => { it.time = Math.max(0, it.time - 30); paint(); save(p); } }, '−30 s'), h('button', { class: 'btn', onclick: () => { it.time += 60; paint(); save(p); } }, '+1 min'));
-    } else ctr = h('div', { class: 'ctr' }, h('button', { class: 'btn', onclick: () => add(-1) }, '−1'), h('button', { class: 'btn big pr', onclick: () => add(1) }, '+1'), h('button', { class: 'btn', onclick: () => add(5) }, '+5'), h('button', { class: 'btn', onclick: () => add(10) }, '+10'));
+      ctr = h('div', { class: 'ctr' }, pb, h('button', { class: 'btn', onclick: () => { it.time = Math.max(0, it.time - 30); paint(); save(p); } }, '−30 s'), h('button', { class: 'btn', onclick: () => { it.time += 60; paint(); save(p); } }, '+1 min'), h('button', { class: 'btn', title: 'Series con descanso', onclick: () => toolInterval({ name: it.n, onDone: r => { it.time += r.work; it.series = (it.series || 0) + r.series; save(p); paint(); drawTot(); toast('+' + mmss(r.work) + ' de trabajo registrado'); } }) }, '⏱'));
+    } else ctr = h('div', { class: 'ctr' }, h('button', { class: 'btn', onclick: () => add(-1) }, '−1'), h('button', { class: 'btn big pr', onclick: () => add(1) }, '+1'), h('button', { class: 'btn', onclick: () => add(5) }, '+5'), h('button', { class: 'btn', onclick: () => add(10) }, '+10'), h('button', { class: 'btn', title: 'Series con descanso', onclick: () => toolInterval({ name: it.n, onDone: r => { it.series = (it.series || 0) + r.series; save(p); toast(r.series + ' series completadas'); } }) }, '⏱'));
     const borg = h('select', null, h('option', { value: '' }, 'Borg'), [...Array(15).keys()].map(k => h('option', { value: k + 6 }, 'Borg ' + (k + 6)))); borg.value = it.borg; borg.onchange = () => { it.borg = borg.value; save(p); };
     const asis = h('select', null, h('option', { value: '' }, 'Asistencia'), ASIS.map(a => h('option', { value: a }, a))); asis.value = it.asis; asis.onchange = () => { it.asis = asis.value; save(p); };
     const nota = h('input', { type: 'text', placeholder: 'Nota (progresión, compensaciones…)', value: it.nota }); nota.oninput = () => { it.nota = nota.value; save(p); };
     const how = h('details', { class: 'how' }, h('summary', null, 'Cómo hacerlo'), h('div', { class: 'small' }, e.desc), e.prog ? h('div', { class: 'small mt6' }, h('b', null, 'Progresar: '), e.prog) : null, e.reg ? h('div', { class: 'small' }, h('b', null, 'Facilitar: '), e.reg) : null, e.prec ? h('div', { class: 'small dn mt6' }, '⚠ ' + e.prec) : null, e.tip ? h('div', { class: 'small mut mt6' }, e.tip) : null);
     const card = h('div', { class: 'rcard' + (it._run ? ' running' : '') },
-      h('div', { class: 'row sb' }, h('div', { class: 'grow' }, h('div', { class: 'small mut' }, (idx + 1) + ' · ' + DOMS[it.dom]), h('div', { class: 'en' }, it.n)), h('button', { class: 'chk', 'aria-label': 'Marcar hecho', onclick: () => { it.done = !it.done; if (it._run) { it.time += (Date.now() - it._run) / 1000; it._run = null; } save(p); paint(); drawTot(); } }, '✓')),
+      h('div', { class: 'row sb' }, pic(it.ex, 'sm'), h('div', { class: 'grow' }, h('div', { class: 'small mut' }, (idx + 1) + ' · ' + DOMS[it.dom]), h('div', { class: 'en' }, it.n)), h('button', { class: 'chk', 'aria-label': 'Marcar hecho', onclick: () => { it.done = !it.done; if (it._run) { it.time += (Date.now() - it._run) / 1000; it._run = null; } save(p); paint(); drawTot(); } }, '✓')),
       h('div', { class: 'small mut' }, it.dosis), h('div', { class: 'pbar' }, bar), val, ctr, h('div', { class: 'grid2 mt6' }, borg, asis), nota, how);
     card._paint = paint; cards.push({ card, it, paint }); paint(); m.append(card);
   });
@@ -556,7 +561,7 @@ function homeProgram(p, s, mode) {
   const txt = head + '\n' + body + foot;
   if (mode === 'copy') { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copiado: pégalo en WhatsApp o correo'), () => modal('Programa', h('textarea', { rows: 14, class: 'full' }, txt), [{ l: 'Cerrar', v: true }])); return; }
   const pr = $('#print'); pr.innerHTML = ''; pr.className = ''; pr.append(h('h1', null, 'Programa de ejercicios para la casa'), h('p', null, (nm ? nm + ' · ' : '') + fmtD(today())), h('p', null, 'Hazlos con calma y de forma segura. Lo más importante es repetir muchas veces, todos los días que puedas.'),
-    ...ex.map((e, i) => h('div', { class: 'pex' }, h('h2', null, (i + 1) + '. ' + e.n), h('p', null, h('b', null, 'Cuánto: '), e.dosis), h('p', null, h('b', null, 'Cómo: '), e.desc), e.prec ? h('p', null, h('b', null, 'Cuidado: '), e.prec) : null, h('div', { class: 'boxes' }, 'L ☐  M ☐  M ☐  J ☐  V ☐  S ☐  D ☐'))),
+    ...ex.map((e, i) => h('div', { class: 'pex' }, pic(e.id, 'pr'), h('h2', null, (i + 1) + '. ' + e.n), h('p', null, h('b', null, 'Cuánto: '), e.dosis), h('p', null, h('b', null, 'Cómo: '), e.desc), e.prec ? h('p', null, h('b', null, 'Cuidado: '), e.prec) : null, h('div', { class: 'boxes' }, 'L ☐  M ☐  M ☐  J ☐  V ☐  S ☐  D ☐'))),
     h('p', { class: 'warn' }, 'Detente y avisa si sientes dolor en el pecho, falta de aire que no pasa, mareo fuerte, o si aparece algo nuevo como debilidad, dificultad para hablar o ver.'), CFG.prof ? h('p', null, CFG.prof) : null);
   setTimeout(() => { try { window.print(); } catch (e) { toast('No se pudo abrir la impresión'); } }, 80);
 }
@@ -584,11 +589,12 @@ function vEvs(app) {
   si.oninput = () => { LE.q = si.value; draw(); }; ps.onchange = () => { LE.pat = ps.value; draw(); }; draw();
 }
 
+const pic = (id, cls) => { const el = h('span', { class: 'pic ' + (cls || '') }); el.innerHTML = typeof pictSVG === 'function' ? pictSVG(id) : ''; return el.innerHTML ? el : null; };
 /* ================= biblioteca ================= */
 let LB = { q: '', dom: '', lv: null, pat: '' };
 function exModal(e) {
   if (!e) return;
-  modal(e.n, h('div', null, h('div', { class: 'row' }, h('span', { class: 'tag' }, DOMS[e.dom]), h('span', { class: 'tag mu' }, NIVELES[e.lv[0]] + ' → ' + NIVELES[e.lv[1]])),
+  modal(e.n, h('div', null, pic(e.id, 'lg'), h('div', { class: 'row' }, h('span', { class: 'tag' }, DOMS[e.dom]), h('span', { class: 'tag mu' }, NIVELES[e.lv[0]] + ' → ' + NIVELES[e.lv[1]])),
     h('p', null, e.desc), h('p', null, h('b', null, 'Dosis: '), e.dosis), h('p', null, h('b', null, 'Progresar: '), e.prog), h('p', null, h('b', null, 'Facilitar: '), e.reg),
     e.prec ? h('div', { class: 'alert' }, e.prec) : null, e.tip ? h('p', { class: 'small mut' }, e.tip) : null,
     e.pat ? h('p', { class: 'small mut' }, 'Indicado en: ' + PATS.filter(x => x.tags.some(t => e.pat.includes(t))).map(x => x.n.split(' (')[0]).join(', ')) : null), [{ l: 'Cerrar', v: true }]);
@@ -605,13 +611,13 @@ function vLib(app) {
     list.innerHTML = ''; const q = LB.q.toLowerCase(); const pt = LB.pat ? PAT[LB.pat] : null;
     const rows = EX.filter(e => (!LB.dom || e.dom === LB.dom) && (LB.lv == null || (LB.lv >= e.lv[0] && LB.lv <= e.lv[1])) && (!pt || !e.pat || e.pat.some(t => pt.tags.includes(t))) && (!q || (e.n + ' ' + e.desc + ' ' + (e.tip || '')).toLowerCase().includes(q)));
     if (!rows.length) list.append(h('div', { class: 'empty' }, 'Sin resultados.'));
-    rows.forEach(e => list.append(h('div', { class: 'pi', onclick: () => exModal(e) }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.n), h('div', { class: 'mt' }, DOMS[e.dom] + ' · ' + e.dosis)), h('span', { class: 'tag mu' }, e.meta.n + ' ' + e.meta.u))));
+    rows.forEach(e => list.append(h('div', { class: 'pi', onclick: () => exModal(e) }, pic(e.id, 'sm'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.n), h('div', { class: 'mt' }, DOMS[e.dom] + ' · ' + e.dosis)), h('span', { class: 'tag mu' }, e.meta.n + ' ' + e.meta.u))));
   };
   si.oninput = () => { LB.q = si.value; draw(); }; ds.onchange = () => { LB.dom = ds.value; draw(); }; ps.onchange = () => { LB.pat = ps.value; draw(); }; draw();
 }
 
 /* ================= guía por patología ================= */
-const PATREG = { acv: ['acm', 'aca', 'acp', 'vb', 'achor', 'acb', 'lac', 'ci', 'cr'], hsa: ['pfc', 'meyn', 'vent', 'sbp'], tec: ['pfc', 'temp', 'cc', 'fr', 'hipo', 'hipot'], lm: ['smed', 'ce', 'cp', 'st', 'aa', 'iml', 'rve', 'cono'], mcd: ['smed', 'ce', 'cp', 'aa'], pd: ['sn', 'put', 'gb', 'ppn', 'lc'], patip: ['gb', 'ppn', 'col', 'mes', 'oliva', 'pcb'], em: ['sbp', 'cp', 'flm', 'pcb', 'vcb'], ela: ['ce', 'aa', 'ambig', 'cirod'], hd: ['caud', 'gb', 'pfc'], atx: ['vcb', 'scb', 'ccb', 'ncb', 'pcb', 'ecb'], dcl: ['hipo', 'fornix', 'meyn', 'prec', 'temp', 'pfc', 'sbp'], hnpi: ['vent', 'sbp', 'pfc'], pc: ['m1', 'ci', 'put'], dist: ['put', 'gp', 'tvl'], vest: ['nvest', 'vcb', 'flm', 'acb'], bell: ['pte', 'npc'], eb: ['smed', 'cono', 'vent'], tum: ['pfc', 'cc', 'vent'], epi: ['temp', 'hipo', 'amig', 'fr', 'tant'], tnf: ['cing', 'insula', 'ppd'] };
+const PATREG = { mtv: ['smed', 'ce', 'cp', 'st', 'iml', 'rve'], sdrc: ['s1', 'm1', 'ppd', 'insula'], enc: ['hipo', 'temp', 'fornix', 'pfc', 'acc', 'meyn'], ame: ['aa'], acv: ['acm', 'aca', 'acp', 'vb', 'achor', 'acb', 'lac', 'ci', 'cr'], hsa: ['pfc', 'meyn', 'vent', 'sbp'], tec: ['pfc', 'temp', 'cc', 'fr', 'hipo', 'hipot'], lm: ['smed', 'ce', 'cp', 'st', 'aa', 'iml', 'rve', 'cono'], mcd: ['smed', 'ce', 'cp', 'aa'], pd: ['sn', 'put', 'gb', 'ppn', 'lc'], patip: ['gb', 'ppn', 'col', 'mes', 'oliva', 'pcb'], em: ['sbp', 'cp', 'flm', 'pcb', 'vcb'], ela: ['ce', 'aa', 'ambig', 'cirod'], hd: ['caud', 'gb', 'pfc'], atx: ['vcb', 'scb', 'ccb', 'ncb', 'pcb', 'ecb'], dcl: ['hipo', 'fornix', 'meyn', 'prec', 'temp', 'pfc', 'sbp'], hnpi: ['vent', 'sbp', 'pfc'], pc: ['m1', 'ci', 'put'], dist: ['put', 'gp', 'tvl'], vest: ['nvest', 'vcb', 'flm', 'acb'], bell: ['pte', 'npc'], eb: ['smed', 'cono', 'vent'], tum: ['pfc', 'cc', 'vent'], epi: ['temp', 'hipo', 'amig', 'fr', 'tant'], tnf: ['cing', 'insula', 'ppd'] };
 function regModal(r) {
   modal(r.n, h('div', null, h('div', { class: 'row' }, h('span', { class: 'tag' }, LOBES[r.lob])),
     h('div', { class: 'gl' }, 'Funciones'), r.fx.map(x => h('div', { class: 'li' }, x)),
@@ -711,6 +717,11 @@ function rapCard(r, p, L) {
   c.append(h('div', { class: 'small mut mt6' }, 'Tiempos aproximados. Completa la batería en las sesiones siguientes.'));
   return c;
 }
+function figCard(t, svg, nota) {
+  const wrap = h('div', { class: 'figwrap' }); wrap.innerHTML = svg; let big = false;
+  const b = h('button', { class: 'btn sm', onclick: () => { big = !big; wrap.classList.toggle('big', big); b.textContent = big ? 'Ajustar a la pantalla' : 'Ampliar'; } }, 'Ampliar');
+  return h('details', { class: 'card det' }, h('summary', null, t), h('div', { class: 'row mt6' }, b), wrap, h('div', { class: 'ref mt6' }, nota));
+}
 function rapTable() {
   return h('details', { class: 'card det' }, h('summary', null, 'Evaluación rápida de 1.ª sesión por patología'),
     ...PATS.filter(x => RAP[x.id]).map(x => { const r = RAP[x.id]; return h('div', { class: 'li' }, h('div', { class: 'row sb' }, h('b', null, x.n.split(' (')[0]), h('span', { class: 'tag' }, '≈ ' + rapMin(r) + ' min')),
@@ -718,7 +729,7 @@ function rapTable() {
     h('div', { class: 'ref mt6' }, 'Elegidos por rapidez, bajo costo de material y valor pronóstico o de seguridad (caídas, marcha, fuerza funcional). Tiempos aproximados por test.'));
 }
 function gSignos(m) {
-  [['Signos y síndromes', ['nm', 'atx', 'mar', 'afa', 'pc']], ['Exploración segmentaria', ['derm', 'refl']], ['Fármacos y sesión', ['farm']], ['Exploración cognitiva', ['fe', 'gp']], ['Evaluación funcional', ['qk', 'pdt']], ['Epilepsia y crisis', ['cri', 'dif', 'dep']], ['Neuroanatomía general', ['div', 'cel', 'irr', 'sis']]].forEach(([g, ids]) => { m.append(h('div', { class: 'gl' }, g)); if (ids.includes('qk')) m.append(rapTable());
+  [['Signos y síndromes', ['nm', 'atx', 'mar', 'afa', 'pc']], ['Exploración segmentaria', ['derm', 'refl']], ['Fármacos y sesión', ['farm']], ['Exploración cognitiva', ['fe', 'gp']], ['Evaluación funcional', ['qk', 'pdt']], ['Epilepsia y crisis', ['cri', 'dif', 'dep']], ['Neuroanatomía general', ['div', 'cel', 'irr', 'sis']]].forEach(([g, ids]) => { m.append(h('div', { class: 'gl' }, g)); if (ids.includes('qk')) m.append(rapTable()); if (ids.includes('derm') && typeof dermSVG === 'function') m.append(figCard('Mapa de dermatomas (esquema)', dermSVG(), 'Esquema referencial: los dermatomas se superponen y varían entre personas. Para explorar usa los puntos clave ISNCSCI de la tabla (marcados en el tórax: T4 línea del pezón, T10 ombligo).'), figCard('Miotomas clave (esquema)', myoSVG(), 'Músculos clave del ISNCSCI, evaluados en supino con la escala 0–5. Reflejos de referencia para cada nivel.'));
     SIGNS.filter(s => ids.includes(s.id)).forEach(s => m.append(h('details', { class: 'card det', open: s.id === 'nm' ? true : null }, h('summary', null, s.t),
       h('div', { class: 'tblw' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, s.cols.map(c => h('th', null, c)))), h('tbody', null, s.rows.map(r => h('tr', null, r.map((c, i) => i ? h('td', null, c) : h('th', null, c))))))),
       s.nota ? h('div', { class: 'ref mt6' }, s.nota) : null))); });
@@ -746,10 +757,10 @@ function gRepaso(m) {
   m.append(sw, h('div', { class: 'mt12' }, box)); draw();
 }
 function vGuia(app) {
-  const SUBT = { cerebro: 'Neuroanatomía funcional', conceptos: 'Conceptos y definiciones', signos: 'Tablas de estudio', localizar: 'Localizar la lesión', casos: 'Casos clínicos', repaso: 'Repaso' };
+  const SUBT = { cerebro: 'Neuroanatomía funcional', conceptos: 'Conceptos y definiciones', signos: 'Tablas de estudio', localizar: 'Localizar la lesión', casos: 'Casos clínicos', farmacos: 'Fármacos en neurorrehabilitación', repaso: 'Repaso' };
   if (!R.id || SUBT[R.id]) {
     app.append(topbar('Estudio', 'Patologías, cerebro, conceptos, tablas y repaso')); const m = h('main'); app.append(m);
-    const tabs = [['', 'Patologías'], ['cerebro', 'Cerebro'], ['conceptos', 'Conceptos'], ['signos', 'Tablas'], ['localizar', 'Localizar'], ['casos', 'Casos'], ['repaso', 'Repaso']];
+    const tabs = [['', 'Patologías'], ['cerebro', 'Cerebro'], ['conceptos', 'Conceptos'], ['signos', 'Tablas'], ['localizar', 'Localizar'], ['casos', 'Casos'], ['farmacos', 'Fármacos'], ['repaso', 'Repaso']];
     const tb = h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + ((R.id || '') === k ? ' on' : ''), onclick: () => go(k ? 'guia/' + k : 'guia', true) }, l))); m.append(tb); tabCenter(tb);
     if (R.id === 'cerebro') return gCerebro(m);
     if (R.id === 'conceptos') return gConceptos(m);
@@ -757,6 +768,7 @@ function vGuia(app) {
     if (R.id === 'repaso') return gRepaso(m);
     if (R.id === 'localizar') return gLocalizar(m);
     if (R.id === 'casos') return gCasos(m);
+    if (R.id === 'farmacos') return gFarm(m);
     return gPatList(m);
   }
   if (R.id && PAT[R.id]) {
@@ -795,7 +807,7 @@ function vCfg(app) {
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Respaldo'), h('div', { class: 'small mut mb8' }, 'Los datos quedan solo en este dispositivo. Exporta un respaldo seguido y guárdalo en un lugar protegido. ' + (CFG.lastBackup ? 'Último: ' + new Date(CFG.lastBackup).toLocaleString('es-CL') + '.' : '')),
     h('div', { class: 'row' }, h('button', { class: 'btn pr', onclick: () => exportBackup() }, 'Exportar respaldo'), h('button', { class: 'btn', onclick: importBackup }, 'Importar'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.9.4 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.11 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];

@@ -5,11 +5,11 @@ const LOC_G = { cur: 'Curso y contexto', mot: 'Fuerza y motor', ton: 'Tono y ref
 const L = (g, l, r, p) => ({ g, l, r: r || {}, p: p || {} });
 const LOC_S = [
   L('cur', 'Inicio súbito (minutos u horas)', {}, { acv: 3, hsa: 2, epi: 1, vest: 1, bell: 1 }),
-  L('cur', 'Brotes y remisiones en adulto joven', {}, { em: 3, tnf: 1 }),
+  L('cur', 'Brotes y remisiones en adulto joven', {}, { em: 3, tnf: 1, mtv: 2 }),
   L('cur', 'Progresión en días o semanas tras una infección', {}, { sgb: 3, bell: 1 }),
   L('cur', 'Progresión lenta en meses o años', {}, { pd: 2, patip: 2, ela: 2, dcl: 2, hd: 2, atx: 2, mcd: 2, dmus: 2, tum: 1, pnp: 1, hnpi: 1 }),
-  L('cur', 'Antecedente de traumatismo', {}, { tec: 3, lm: 3, nerv: 2 }),
-  L('cur', 'Antecedente familiar o hereditario', {}, { hd: 3, atx: 2, dmus: 2, dist: 1, pnp: 1 }),
+  L('cur', 'Antecedente de traumatismo', {}, { tec: 3, lm: 3, nerv: 2, sdrc: 1 }),
+  L('cur', 'Antecedente familiar o hereditario', {}, { hd: 3, atx: 2, dmus: 2, dist: 1, pnp: 1, ame: 2 }),
   L('cur', 'Tras hospitalización en UCI', {}, { uci: 3 }),
   L('cur', 'Polio en la infancia con nueva debilidad décadas después', {}, { pp: 3 }),
   L('cur', 'Desde la infancia (lesión perinatal o malformación)', {}, { pc: 3, eb: 3 }),
@@ -18,14 +18,14 @@ const LOC_S = [
   L('mot', 'Hemiparesia faciobraquial (brazo > pierna)', { acm: 3, m1: 2, cr: 1 }, { acv: 3, tec: 1, tum: 1 }),
   L('mot', 'Hemiparesia proporcional cara-brazo-pierna', { ci: 3, lac: 2, pte: 1 }, { acv: 3 }),
   L('mot', 'Paresia de predominio crural', { aca: 3, parac: 3 }, { acv: 2, tum: 1 }),
-  L('mot', 'Paraparesia', { smed: 2, parac: 1, ce: 1 }, { lm: 3, mcd: 2, em: 2, sgb: 1, tum: 1, eb: 2 }),
-  L('mot', 'Tetraparesia', { smed: 2, pte: 1, ce: 1 }, { lm: 3, mcd: 2, sgb: 3, uci: 2, ela: 1, mg: 1 }),
+  L('mot', 'Paraparesia', { smed: 2, parac: 1, ce: 1 }, { lm: 3, mcd: 2, em: 2, sgb: 1, tum: 1, eb: 2, mtv: 3 }),
+  L('mot', 'Tetraparesia', { smed: 2, pte: 1, ce: 1 }, { lm: 3, mcd: 2, sgb: 3, uci: 2, ela: 1, mg: 1, mtv: 1 }),
   L('mot', 'Debilidad en el territorio de un nervio o raíz', { aa: 1 }, { nerv: 3, pnp: 1 }),
-  L('mot', 'Debilidad proximal simétrica (cinturas)', { aa: 1 }, { dmus: 3, uci: 2, mg: 2, sgb: 1 }),
+  L('mot', 'Debilidad proximal simétrica (cinturas)', { aa: 1 }, { dmus: 3, uci: 2, mg: 2, sgb: 1, ame: 3 }),
   L('mot', 'Debilidad fatigable que empeora al final del día', {}, { mg: 3, pp: 1 }),
   L('mot', 'Debilidad ascendente rápida', { aa: 1 }, { sgb: 3 }),
   L('mot', 'Signos de NMS (espasticidad, hiperreflexia, Babinski)', { ce: 2, m1: 1, ci: 1 }, { acv: 2, em: 2, lm: 2, mcd: 2, ela: 2, tec: 1, pc: 2 }),
-  L('mot', 'Signos de NMI segmentarios (atrofia, fasciculaciones)', { aa: 3 }, { ela: 3, pp: 2, nerv: 1, dmus: 1 }),
+  L('mot', 'Signos de NMI segmentarios (atrofia, fasciculaciones)', { aa: 3 }, { ela: 3, pp: 2, nerv: 1, dmus: 1, ame: 2 }),
   L('mot', 'NMS y NMI en el mismo segmento', { aa: 2, ce: 2 }, { ela: 3, mcd: 2 }),
   L('mot', 'Par craneal ipsilateral + hemiparesia contralateral', { npc: 3, mes: 2, pte: 2, bul: 2, vb: 1 }, { acv: 3, em: 1, tum: 1 }),
   L('mot', 'Dificultad para iniciar o secuenciar movimientos', { pm: 3, pfc: 1, gb: 1 }, { acv: 1, pd: 1, dcl: 1, hnpi: 1 }),
@@ -33,19 +33,19 @@ const LOC_S = [
   L('ton', 'Espasticidad dependiente de la velocidad', { ce: 2, rve: 2 }, { acv: 2, lm: 2, em: 2, pc: 3, tec: 1 }),
   L('ton', 'Rigidez en rueda dentada o tubo de plomo', { sn: 2, gb: 2 }, { pd: 3, patip: 2 }),
   L('ton', 'Hipotonía y reflejos pendulares', { ccb: 2, ncb: 1 }, { atx: 3 }),
-  L('ton', 'Arreflexia generalizada', { aa: 1 }, { sgb: 3, pnp: 2, uci: 1 }),
+  L('ton', 'Arreflexia generalizada', { aa: 1 }, { sgb: 3, pnp: 2, uci: 1, ame: 1 }),
   L('ton', 'Hoffmann positivo e hiperreflexia en EESS', { ce: 2, smed: 1 }, { mcd: 3, ela: 2, em: 1 }),
-  L('ton', 'Clonus o espasmos en EEII', { ce: 2, rve: 1 }, { lm: 3, em: 2, mcd: 1 }),
+  L('ton', 'Clonus o espasmos en EEII', { ce: 2, rve: 1 }, { lm: 3, em: 2, mcd: 1, mtv: 2 }),
   L('ton', 'Rigidez axial (cuello y tronco) mayor que la apendicular', { ppn: 1, col: 1 }, { patip: 3 }),
   L('sen', 'Hemihipoestesia de todas las modalidades, cara incluida', { tvp: 3, tal: 2 }, { acv: 3 }),
   L('sen', 'Dolor central tardío (urente, alodinia)', { tvp: 2, tal: 2, acp: 1, st: 1 }, { acv: 2, lm: 1, em: 1 }),
   L('sen', 'Astereognosia o agrafestesia con fuerza conservada', { s1: 3 }, { acv: 2, tum: 1 }),
   L('sen', 'Ataxia sensitiva, Romberg positivo', { cp: 3, tvp: 1 }, { pnp: 3, mcd: 1, em: 1 }),
   L('sen', 'Dolor y temperatura contralateral; propiocepción ipsilateral', { smed: 3, st: 2, cp: 1 }, { lm: 3, em: 1 }),
-  L('sen', 'Nivel sensitivo en el tronco', { smed: 2, st: 1, cp: 1 }, { lm: 3, em: 2, mcd: 1, tum: 1 }),
+  L('sen', 'Nivel sensitivo en el tronco', { smed: 2, st: 1, cp: 1 }, { lm: 3, em: 2, mcd: 1, tum: 1, mtv: 3 }),
   L('sen', 'Anestesia en silla de montar o alteración de esfínteres', { cono: 3 }, { lm: 2, eb: 2 }),
   L('sen', 'Hipoestesia en guante y calcetín', {}, { pnp: 3, sgb: 1, uci: 1 }),
-  L('sen', 'Dolor neuropático en el territorio de un nervio, Tinel positivo', {}, { nerv: 3, pnp: 1 }),
+  L('sen', 'Dolor neuropático en el territorio de un nervio, Tinel positivo', {}, { nerv: 3, pnp: 1, sdrc: 1 }),
   L('sen', 'Signo de Lhermitte', { cp: 1 }, { em: 3, mcd: 2 }),
   L('sen', 'Síntomas sensitivos que no siguen una distribución anatómica', {}, { tnf: 3 }),
   L('cog', 'Afasia no fluente (habla esforzada)', { broca: 3, acm: 2 }, { acv: 3, tum: 1, tec: 1 }),
@@ -55,17 +55,17 @@ const LOC_S = [
   L('cog', 'Apraxia ideomotora o síndrome de Gerstmann', { ppi: 3, cc: 1 }, { acv: 2, dcl: 1 }),
   L('cog', 'Síndrome disejecutivo o perseveración', { pfc: 3, caud: 1, sbp: 1, cirod: 1 }, { tec: 3, dcl: 2, hd: 2, hnpi: 2, patip: 2, hsa: 2, acv: 1, em: 1 }),
   L('cog', 'Apatía o abulia', { cing: 2, pfc: 2, aca: 2, caud: 1, cirod: 1, acc: 1 }, { tec: 2, hd: 2, pd: 1, dcl: 1, hsa: 1 }),
-  L('cog', 'Amnesia anterógrada', { hipo: 3, fornix: 2, tant: 2, acp: 1, meyn: 1 }, { dcl: 3, tec: 2, epi: 1, hsa: 1 }),
+  L('cog', 'Amnesia anterógrada', { hipo: 3, fornix: 2, tant: 2, acp: 1, meyn: 1 }, { dcl: 3, tec: 2, epi: 1, hsa: 1, enc: 2 }),
   L('cog', 'Desorientación topográfica', { prec: 3, hipo: 1 }, { dcl: 3 }),
   L('cog', 'Desinhibición o impulsividad', { pfc: 3 }, { tec: 3, dcl: 1, hd: 1 }),
   L('cog', 'Fluctuaciones de atención y alucinaciones visuales', { meyn: 2 }, { dcl: 3, pd: 1 }),
   L('cog', 'Enlentecimiento cognitivo (bradipsiquia)', { sbp: 2, pfc: 1 }, { hnpi: 2, dcl: 1, em: 2, pd: 1 }),
-  L('cog', 'Episodios breves de desconexión o automatismos', { temp: 2, hipo: 1 }, { epi: 3 }),
-  L('cog', 'Agitación y confusión con amnesia postraumática', { pfc: 1, hipo: 1 }, { tec: 3 }),
+  L('cog', 'Episodios breves de desconexión o automatismos', { temp: 2, hipo: 1 }, { epi: 3, enc: 1 }),
+  L('cog', 'Agitación y confusión con amnesia postraumática', { pfc: 1, hipo: 1 }, { tec: 3, enc: 1 }),
   L('cog', 'Disartria', { ccb: 1, cirod: 1, bul: 1 }, { acv: 2, ela: 2, atx: 2, pd: 1, patip: 1, mg: 1, em: 1 }),
   L('vis', 'Hemianopsia homónima', { occ: 3, ro: 2, acp: 2, acm: 1, pulv: 1, achor: 1 }, { acv: 3, tum: 1 }),
   L('vis', 'Cuadrantanopsia superior', { ro: 2, temp: 2 }, { acv: 2, tum: 1, epi: 1 }),
-  L('vis', 'Pérdida visual monocular dolorosa (neuritis óptica)', {}, { em: 3 }),
+  L('vis', 'Pérdida visual monocular dolorosa (neuritis óptica)', {}, { em: 3, mtv: 2 }),
   L('vis', 'Oftalmoplejía internuclear', { flm: 3 }, { em: 3, acv: 2 }),
   L('vis', 'Parálisis de la mirada vertical', { col: 3, mes: 2, tant: 1 }, { patip: 3, acv: 1, tum: 1 }),
   L('vis', 'Parálisis de la mirada conjugada horizontal', { pprf: 3, pte: 1 }, { acv: 2 }),
@@ -96,7 +96,7 @@ const LOC_S = [
   L('mar', 'Marcha festinante, pasos cortos y braceo reducido', { sn: 2, gb: 1 }, { pd: 3 }),
   L('mar', 'Marcha magnética + deterioro cognitivo + incontinencia', { vent: 3, sbp: 2 }, { hnpi: 3, dcl: 1 }),
   L('mar', 'Marcha en steppage (pie caído)', { aa: 1 }, { pnp: 3, nerv: 2, ela: 1, dmus: 1, sgb: 1 }),
-  L('mar', 'Marcha de pato (Trendelenburg bilateral)', { aa: 1 }, { dmus: 3, pp: 1 }),
+  L('mar', 'Marcha de pato (Trendelenburg bilateral)', { aa: 1 }, { dmus: 3, pp: 1, ame: 3 }),
   L('mar', 'Marcha espástica en tijera', { ce: 2 }, { pc: 3, lm: 2, mcd: 2, em: 2 }),
   L('mar', 'Marcha hemiparética con circunducción', { ce: 2, ci: 1 }, { acv: 3, tec: 1, tum: 1 }),
   L('mar', 'Marcha atáxica de base amplia', { scb: 3, ecb: 1, vcb: 1 }, { atx: 3, em: 1, pnp: 1 }),
@@ -110,11 +110,18 @@ const LOC_S = [
   L('aut', 'Hipotensión ortostática', { iml: 1 }, { patip: 3, pd: 2, lm: 2, sgb: 2, pnp: 1 }),
   L('aut', 'Urgencia o incontinencia urinaria', { sbp: 1, parac: 1, cono: 1 }, { em: 2, hnpi: 2, lm: 2, patip: 1 }),
   L('aut', 'Insuficiencia respiratoria u ortopnea', { aa: 1 }, { ela: 3, sgb: 3, mg: 3, dmus: 1, uci: 1 }),
-  L('aut', 'Compromiso de conciencia', { fr: 3, tant: 2, mes: 1 }, { tec: 3, hsa: 2, acv: 2, epi: 2 }),
+  L('aut', 'Compromiso de conciencia', { fr: 3, tant: 2, mes: 1 }, { tec: 3, hsa: 2, acv: 2, epi: 2, enc: 2 }),
   L('aut', 'Cefalea súbita "la peor de su vida"', {}, { hsa: 3 }),
   L('aut', 'Cefalea progresiva de predominio matinal, con vómitos', {}, { tum: 3, hnpi: 1 }),
-  L('aut', 'Crisis epilépticas', { temp: 1 }, { epi: 3, tum: 2, tec: 1, acv: 1 }),
+  L('aut', 'Crisis epilépticas', { temp: 1 }, { epi: 3, tum: 2, tec: 1, acv: 1, enc: 2 }),
   L('aut', 'Fatiga desproporcionada', {}, { em: 3, pp: 2, mg: 1, tnf: 1, ela: 1 }),
+  L('sen', 'Dolor desproporcionado con cambios de color, temperatura o edema en una extremidad', {}, { sdrc: 3 }),
+  L('sen', 'Alodinia y percepción alterada del miembro (lo siente ajeno o de otro tamaño)', { s1: 1, ppd: 1 }, { sdrc: 3 }),
+  L('aut', 'Hipo o vómitos incoercibles (síndrome de área postrema)', { bul: 2 }, { mtv: 3 }),
+  L('cog', 'Síntomas psiquiátricos, crisis y alteración de memoria de inicio subagudo', { hipo: 2, temp: 2 }, { enc: 3 }),
+  L('aut', 'Fiebre, cefalea y confusión', {}, { enc: 3 }),
+  L('mov', 'Discinesias orofaciales con alteración de conciencia', {}, { enc: 3 }),
+  L('mot', 'Temblor fino de manos con debilidad proximal lentamente progresiva', { aa: 1 }, { ame: 3 }),
   L('aut', 'Empeora con el calor (Uhthoff)', {}, { em: 3 })
 ];
 let LOCSEL = [], LOCQ = '';
@@ -180,6 +187,18 @@ const CASOS = [
     q: [{ p: '¿Qué cuadro es?', o: ['Síndrome de Guillain-Barré', 'Esclerosis lateral amiotrófica', 'Miastenia gravis', 'Lesión medular'], c: 0, e: 'Debilidad ascendente simétrica, arreflexia y antecedente infeccioso reciente son típicos del SGB.' },
       { p: '¿Qué vigilas en cada sesión?', o: ['Función respiratoria, disautonomía (PA y FC) y fatiga para evitar el sobreuso', 'Solo la fuerza de prensión', 'Nada especial en fase de meseta', 'La glicemia exclusivamente'], c: 0, e: 'La insuficiencia respiratoria y la disautonomía son las complicaciones graves; el ejercicio excesivo puede aumentar la fatiga y el dolor.' },
       { p: '¿Cómo dosificas el ejercicio?', o: ['Submáximo, con descansos, progresando según fatiga; órtesis si hay pie caído', 'Hasta el agotamiento para acelerar la recuperación', 'Solo movilización pasiva por meses', 'Excéntricos de alta intensidad desde el inicio'], c: 0, e: 'Ejercicio progresivo y submáximo, ajustado a la fatiga, con protección articular y órtesis según necesidad.' }] },
+  { t: 'Mano hinchada y dolorosa tras una fractura', pat: 'sdrc', txt: 'Mujer de 52 años, 8 semanas después de una fractura de radio distal tratada con yeso. Refiere dolor urente intenso que no calza con la evolución de la fractura. La mano está edematosa, más caliente y rojiza que la otra, suda más, y el roce de la ropa le duele. Evita usarla.',
+    q: [{ p: '¿Qué cuadro sospechas?', o: ['Síndrome de dolor regional complejo tipo 1', 'Pseudoartrosis sin otras alteraciones', 'Síndrome del túnel carpiano aislado', 'Artritis reumatoide de inicio'], c: 0, e: 'Dolor desproporcionado con alteraciones sensitivas (alodinia), vasomotoras, sudomotoras y edema tras un traumatismo sugieren SDRC; se confirma con los criterios de Budapest y descartando otras causas.' },
+      { p: '¿Cuál es el eje del tratamiento kinésico?', o: ['Educación, exposición graduada al uso, imaginería motora graduada, desensibilización y control del edema', 'Inmovilización con férula rígida hasta que ceda el dolor', 'Movilización pasiva forzada bajo dolor intenso', 'Reposo y esperar la resolución espontánea'], c: 0, e: 'La guía RCP 2018 recomienda rehabilitación activa y graduada con educación; la inmovilización y la movilización dolorosa forzada empeoran el cuadro.' },
+      { p: 'Antes de etiquetar SDRC, ¿qué debe descartarse?', o: ['Infección, trombosis venosa, síndrome compartimental o problema de consolidación', 'Nada: el cuadro es típico', 'Solo una alergia al yeso', 'Una lesión medular'], c: 0, e: 'El criterio D de Budapest exige que ningún otro diagnóstico explique mejor los signos y síntomas.' }] },
+  { t: 'Debilidad proximal desde la adolescencia', pat: 'ame', txt: 'Hombre de 29 años con debilidad proximal lentamente progresiva desde los 14 años: se levanta del suelo apoyándose en los muslos y camina con balanceo de caderas. Temblor fino de manos, arreflexia, sensibilidad normal. Genética: deleción de SMN1. Inició nusinersen hace 1 año.',
+    q: [{ p: '¿Qué forma de AME es más probable?', o: ['AME tipo 3 (logró caminar, inicio después de los 18 meses)', 'AME tipo 1', 'Esclerosis lateral amiotrófica', 'Distrofia miotónica'], c: 0, e: 'Inicio en la infancia o adolescencia con marcha conservada corresponde a AME tipo 3; signos solo de NMI y sin compromiso sensitivo.' },
+      { p: '¿Qué agregas al 6MWT para seguimiento?', o: ['La fatigabilidad: diferencia de distancia entre el 1.er y el 6.º minuto (≥ 10 % de caída)', 'Solo la FC final', 'Nada, basta con la distancia total', 'El tiempo en recorrer 3 m'], c: 0, e: 'La fatigabilidad es frecuente en AME 3 ambulante y puede cambiar con el tratamiento aunque la distancia total no cambie (Govoni 2024).' },
+      { p: '¿Cómo dosificas el ejercicio?', o: ['Aeróbico y fuerza submáximos, evitando la fatiga que persista más de 24 h; ajustar el día de la punción intratecal', 'Alta intensidad hasta el fallo', 'Reposo para conservar las motoneuronas', 'Solo electroestimulación'], c: 0, e: 'El ejercicio submáximo es seguro; la fatiga prolongada o mialgias indican sobrecarga. Tras la punción lumbar puede haber cefalea.' }] },
+  { t: 'Paraparesia con nivel sensitivo y neuritis óptica previa', pat: 'mtv', txt: 'Mujer de 34 años que hace 6 semanas presentó en 3 días debilidad de piernas, nivel sensitivo en T8 y retención urinaria. Tuvo una neuritis óptica grave hace 2 años. La RM muestra una lesión medular que abarca 4 segmentos vertebrales y anticuerpos anti-AQP4 positivos. Hoy camina con andador.',
+    q: [{ p: '¿Qué diagnóstico es más probable?', o: ['Trastorno del espectro de neuromielitis óptica (NMOSD)', 'Esclerosis múltiple típica', 'Síndrome de Guillain-Barré', 'Esclerosis lateral amiotrófica'], c: 0, e: 'Mielitis longitudinalmente extensa (≥ 3 segmentos), neuritis óptica grave y anti-AQP4 positivos son característicos de NMOSD.' },
+      { p: '¿Qué vigilas durante la rehabilitación?', o: ['Síntomas nuevos en horas o días (posible brote), dolor neuropático y espasmos tónicos, fiebre por inmunosupresión', 'Solo la frecuencia cardíaca', 'Nada: la NMOSD no tiene brotes', 'Solo la glicemia'], c: 0, e: 'Los brotes de NMOSD pueden dejar secuelas graves: un déficit nuevo es urgencia. El dolor y los espasmos son frecuentes.' },
+      { p: '¿Qué enfoque de rehabilitación aplicas?', o: ['Precoz y multidisciplinario, con principios de lesión medular incompleta: marcha, fuerza, equilibrio y transferencias', 'Esperar 1 año antes de iniciar', 'Solo movilización pasiva', 'Solo ejercicios respiratorios'], c: 0, e: 'La rehabilitación multidisciplinaria precoz mejora la discapacidad y la independencia en NMOSD (Ikeda 2016).' }] },
   { t: 'Mano torpe con fasciculaciones', pat: 'ela', txt: 'Mujer de 61 años con torpeza progresiva de la mano derecha en 8 meses. Atrofia de interóseos, fasciculaciones en ambos brazos, reflejos vivos y Babinski derecho. Sensibilidad normal.',
     q: [{ p: '¿Qué sugiere la combinación?', o: ['Esclerosis lateral amiotrófica (NMS + NMI, sin alteración sensitiva)', 'Polineuropatía', 'Mielopatía con nivel sensitivo', 'Miopatía inflamatoria'], c: 0, e: 'Signos de NMS y NMI en la misma región, progresivos y sin compromiso sensitivo, orientan a ELA. La mielopatía cervical es diagnóstico diferencial y se descarta con imagen.' },
       { p: '¿Cómo indicas el ejercicio?', o: ['Moderado (aeróbico y fuerza submáxima), evitando el agotamiento y la fatiga que dure horas', 'Alta intensidad hasta el fallo muscular', 'Reposo absoluto', 'Solo estiramientos pasivos'], c: 0, e: 'El ejercicio moderado es seguro y ayuda a mantener la función; la fatiga prolongada tras la sesión indica sobrecarga.' },
@@ -264,4 +283,26 @@ function gSrs(box) {
   const rr = q => { const b0 = st ? st.b : 0; const b = q === 0 ? 1 : q === 1 ? Math.max(1, b0) : Math.min(5, Math.max(1, b0) + 1); S[c.k] = { b, due: q === 0 ? Date.now() + 6e5 : Date.now() + SRS_INT[b] * 864e5 - 36e5 }; saveCfg(); gSrs(box); };
   rate.append(h('button', { class: 'btn dn grow', onclick: () => rr(0) }, 'No la sabía'), h('button', { class: 'btn grow', onclick: () => rr(1) }, 'Dudé'), h('button', { class: 'btn pr grow', onclick: () => rr(2) }, 'La sabía'));
   box.append(h('div', { class: 'card' }, h('div', { class: 'row sb' }, h('div', { class: 'k' }, c.tipo), h('span', { class: 'tag mu' }, st ? 'Caja ' + st.b : 'Nueva')), h('div', { class: 'big mt6', style: 'font-size:19px' }, c.front), btn, back, rate));
+}
+
+/* ---------- Vademécum kinésico ---------- */
+let FQ = '', FC = '';
+function gFarm(m) {
+  m.append(h('div', { class: 'ref' }, 'Fármacos frecuentes en neurorrehabilitación: cómo actúan, cuánto duran y qué cambia en la sesión. Tiempos aproximados para adultos; verifica dosis, interacciones y contraindicaciones con el médico tratante y la ficha del fármaco.'));
+  const q = h('input', { type: 'search', class: 'search', placeholder: 'Buscar fármaco, efecto o uso', value: FQ });
+  const list = h('div'); const cats = h('div');
+  const norm = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const draw = () => { list.innerHTML = ''; const qq = norm(FQ.trim());
+    const xs = FARM.filter(f => (!FC || f.c === FC) && (!qq || norm([f.n, f.g, f.uso, f.mec, ...f.ef].join(' ')).includes(qq)));
+    if (!xs.length) { list.append(h('div', { class: 'small mut mt12' }, 'Sin resultados.')); return; }
+    let last = ''; xs.forEach(f => { if (f.c !== last && !FC) { list.append(h('div', { class: 'gl' }, FCAT[f.c])); last = f.c; }
+      list.append(h('details', { class: 'card det farm' }, h('summary', null, h('b', null, f.n), h('div', { class: 'small mut' }, f.g)),
+        h('div', { class: 'gl' }, 'Mecanismo'), h('div', { class: 'small' }, f.mec),
+        h('div', { class: 'gl' }, 'Tiempos'), h('div', { class: 'small' }, f.pk),
+        h('div', { class: 'gl' }, 'Uso'), h('div', { class: 'small' }, f.uso),
+        h('div', { class: 'gl' }, 'Efectos relevantes'), ...f.ef.map(x => h('div', { class: 'li wn' }, x)),
+        h('div', { class: 'gl' }, 'En la sesión'), ...f.kine.map(x => h('div', { class: 'li ok' }, x)))); }); };
+  const drawCats = () => { cats.innerHTML = ''; cats.append(chips([['', 'Todos'], ...Object.entries(FCAT)], v => FC === v, v => { FC = v; drawCats(); draw(); }, 'scroll')); };
+  q.oninput = () => { FQ = q.value; draw(); };
+  m.append(q, cats, list); drawCats(); draw();
 }

@@ -205,5 +205,40 @@ function toolsCard() {
   return h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Herramientas con el teléfono'),
     b('🚶', 'Marcha y TUG', 'Tiempo, pasos, cadencia y velocidad', toolGait), b('👆', 'Golpeteo de dedos', 'Velocidad, ritmo y decremento por mano', toolTap),
     b('〰️', 'Temblor', 'Frecuencia (Hz) y amplitud', toolTremor), b('🎵', 'Metrónomo de claves', 'Desde la cadencia medida ±10 %', toolMetro),
+    b('⏱️', 'Temporizador de series', 'Trabajo, descanso y series con aviso sonoro', () => toolInterval()),
     h('div', { class: 'small mut mt6' }, 'Medidas complementarias: no reemplazan los tests validados.'));
+}
+
+/* ---------- temporizador de series y descansos ---------- */
+const ITV_PRE = [['30/30 × 5', 30, 30, 5], ['45/15 × 8', 45, 15, 8], ['60/60 × 3', 60, 60, 3], ['20/10 × 8', 20, 10, 8], ['2 min / 1 min × 4', 120, 60, 4]];
+function toolInterval(o) {
+  o = o || {}; let C = { w: 30, r: 30, n: 5, p: 5 };
+  try { Object.assign(C, JSON.parse(localStorage.getItem('nk_itv') || '{}')); } catch (e) { }
+  if (o.w) Object.assign(C, { w: o.w, r: o.r || C.r, n: o.n || C.n });
+  let st = 'idle', ph = 'pre', serie = 1, left = 0, tEnd = 0, timer = null, lastBeep = -1, workDone = 0, lock = null;
+  const body = h('div'); const phase = h('div', { class: 'itvph' }); const big = h('div', { class: 'bigt itvt' }); const sub = h('div', { class: 'small mut', style: 'text-align:center' });
+  const num = (k, l, step) => { const i = h('input', { type: 'text', inputmode: 'numeric', value: String(C[k]) }); i.oninput = () => { const v = parseInt(i.value, 10); if (v > 0 || (k === 'r' && v === 0)) { C[k] = v; save(); paintIdle(); } }; return field(l, i); };
+  const save = () => { try { localStorage.setItem('nk_itv', JSON.stringify(C)); } catch (e) { } };
+  const cfg = h('div');
+  const drawCfg = () => { cfg.innerHTML = ''; cfg.append(h('div', { class: 'chips' }, ITV_PRE.map(([l, w, r, n]) => h('button', { type: 'button', class: 'chip' + (C.w === w && C.r === r && C.n === n ? ' on' : ''), onclick: () => { Object.assign(C, { w, r, n }); save(); drawCfg(); paintIdle(); } }, l))),
+    h('div', { class: 'grid2 mt6' }, num('w', 'Trabajo (s)'), num('r', 'Descanso (s)')), h('div', { class: 'grid2' }, num('n', 'Series'), num('p', 'Preparación (s)'))); };
+  const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const paintIdle = () => { phase.textContent = o.name ? o.name : 'Listo'; phase.className = 'itvph'; big.textContent = fmt(C.w); sub.textContent = C.n + ' series de ' + fmt(C.w) + ' con ' + fmt(C.r) + ' de descanso · total ≈ ' + fmt(C.n * C.w + (C.n - 1) * C.r + C.p); };
+  const go = (p2, dur) => { ph = p2; tEnd = performance.now() + dur * 1000; lastBeep = -1; phase.textContent = p2 === 'pre' ? 'Prepárate' : p2 === 'w' ? 'Trabajo' : 'Descanso'; phase.className = 'itvph ' + p2; if (p2 === 'w') { beep(1320, 0.35); vib([200]); } else if (p2 === 'r') { beep(660, 0.35); vib([100, 80, 100]); } };
+  const vib = pat => { try { navigator.vibrate && navigator.vibrate(pat); } catch (e) { } };
+  const tick = () => { if (st !== 'run') return; left = (tEnd - performance.now()) / 1000; big.textContent = fmt(left); sub.textContent = 'Serie ' + serie + ' de ' + C.n;
+    const sec = Math.ceil(left); if (sec <= 3 && sec >= 1 && sec !== lastBeep) { lastBeep = sec; beep(880, 0.08); }
+    if (left <= 0) { if (ph === 'pre') go('w', C.w); else if (ph === 'w') { workDone += C.w; if (serie >= C.n) return finish(); if (C.r > 0) go('r', C.r); else { serie++; go('w', C.w); } } else { serie++; go('w', C.w); } } };
+  const finish = () => { st = 'done'; clearInterval(timer); phase.textContent = '¡Terminado!'; phase.className = 'itvph done'; big.textContent = '0:00'; sub.textContent = C.n + ' series completadas'; beep(1320, 0.2); setTimeout(() => beep(1320, 0.2), 300); setTimeout(() => beep(1760, 0.5), 600); vib([300, 100, 300]); btn.textContent = 'Reiniciar'; relLock(); if (o.onDone) o.onDone({ series: C.n, work: workDone }); };
+  const relLock = () => { try { lock && lock.release(); } catch (e) { } lock = null; };
+  const btn = h('button', { type: 'button', class: 'btn pr big full' }, 'Iniciar');
+  btn.onclick = async () => {
+    if (st === 'idle' || st === 'done') { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); serie = 1; workDone = 0; st = 'run'; cfg.style.display = 'none'; go(C.p > 0 ? 'pre' : 'w', C.p > 0 ? C.p : C.w); timer = setInterval(tick, 100); btn.textContent = 'Pausa'; try { lock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { } }
+    else if (st === 'run') { st = 'pause'; left = (tEnd - performance.now()) / 1000; btn.textContent = 'Continuar'; }
+    else if (st === 'pause') { st = 'run'; tEnd = performance.now() + left * 1000; btn.textContent = 'Pausa'; } };
+  const rst = h('button', { type: 'button', class: 'btn full mt6' }, 'Detener y configurar'); rst.onclick = () => { st = 'idle'; clearInterval(timer); relLock(); cfg.style.display = ''; btn.textContent = 'Iniciar'; paintIdle(); };
+  const skip = h('button', { type: 'button', class: 'btn sm' }, 'Saltar fase'); skip.onclick = () => { if (st === 'run') tEnd = performance.now(); };
+  body.append(cfg, phase, big, sub, h('div', { class: 'row mt12', style: 'justify-content:center' }, skip), btn, rst, h('div', { class: 'small mut mt12' }, 'Pitidos en los últimos 3 s de cada fase y al cambiar. La pantalla se mantiene encendida mientras corre (si el navegador lo permite). Sube el volumen del teléfono.'));
+  drawCfg(); paintIdle();
+  modal('Temporizador de series', body, [{ l: 'Cerrar', v: null }], 'tall').then(() => { st = 'idle'; clearInterval(timer); relLock(); });
 }
