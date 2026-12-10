@@ -1,5 +1,5 @@
 // NeuroKine · página del paciente: funciona sin conexión después de abrirla una vez.
-const VERSION = 'nkcasa-v1.12.1';
+const VERSION = 'nkcasa-v1.13.0';
 const FILES = ['./', './index.html', '../data-casa.js', '../data-pict.js', '../plan-core.js', '../lib/inflate.js', '../icon-192.png', '../icon-512.png', '../apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nkcasa-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
