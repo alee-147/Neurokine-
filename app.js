@@ -810,7 +810,7 @@ function vCfg(app) {
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Respaldo'), h('div', { class: 'small mut mb8' }, 'Los datos quedan solo en este dispositivo. Exporta un respaldo seguido y guárdalo en un lugar protegido. ' + (CFG.lastBackup ? 'Último: ' + new Date(CFG.lastBackup).toLocaleString('es-CL') + '.' : '')),
     h('div', { class: 'row' }, h('button', { class: 'btn pr', onclick: () => exportBackup() }, 'Exportar respaldo'), h('button', { class: 'btn', onclick: importBackup }, 'Importar'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.12.1 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.13 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];

@@ -13,11 +13,13 @@ const NKP = (() => {
     const o = { v: 1, x: (pl.x || []).map(e => { const def = typeof CASA !== 'undefined' && CASA[e.id] ? CASA[e.id].d : ''; const d = e.d && e.d !== def ? e.d : ''; const a = [e.id]; if (d || e.o) a.push(d); if (e.o) a.push(e.o); return a; }) };
     KEYS.forEach(k => { if (pl[k]) o[k] = pl[k]; });
     if (pl.vr) o.vr = 1;
+    if (pl.es && pl.es.length) o.e = pl.es.join('');
+    if (pl.sg === false) o.g = 0;
     return JSON.stringify(o);
   }
   function unpack(o) {
     const pl = { x: (o.x || []).map(a => ({ id: a[0], d: a[1] || '', o: a[2] || '' })) };
-    KEYS.forEach(k => { pl[k] = o[k] || ''; }); pl.vr = !!o.vr; return pl;
+    KEYS.forEach(k => { pl[k] = o[k] || ''; }); pl.vr = !!o.vr; pl.es = (o.e || '').split('').filter(Boolean); pl.sg = o.g !== 0; return pl;
   }
   async function encode(pl) {
     const raw = utf8(pack(pl)); let best = 'j' + b64u(raw);
@@ -71,6 +73,7 @@ const NKP = (() => {
   const MAP = { '≥': '>=', '≤': '<=', '→': '->', '←': '<-', '↔': '<->', '≈': '~', '−': '-', '‑': '-', '✓': 'v', '✗': 'x', 'Δ': 'Delta ', 'μ': 'u', '⁄': '/', ' ': ' ', ' ': ' ', '​': '' };
   const clean = s => String(s == null ? '' : s).replace(/[≥≤→←↔≈−‑✓✗Δμ⁄  ​]/g, c => MAP[c]).replace(/[\u{1F000}-\u{1FFFF}☀-➿⏰-⏿️]/gu, '').replace(/[^\x00-\xFF–—‘’“”•…€]/g, '');
   /* ---------- motor de documento ---------- */
+  const ecol = (v, a, b) => typeof escCol === 'function' ? escCol(v, a, b) : [120, 120, 120];
   const COL = { ac: [75, 42, 134], te: [15, 118, 110], mu: [91, 100, 120], dn: [180, 35, 24], bx: [243, 239, 250], wn: [255, 244, 214], ln: [210, 214, 224] };
   async function build(blocks, o) {
     o = o || {}; const JS = await loadPdf(o.base);
@@ -137,10 +140,11 @@ const NKP = (() => {
       }
       if (b.t === 'table') {
         const ws = b.w || b.head.map(() => 1 / b.head.length), sz = b.sz || 9, pad = 1.4; const cw = ws.map(w => w * CW);
-        const rowH = cells => Math.max(...cells.map((c, i) => wrap(c, cw[i] - 2 * pad, sz).length)) * lh(sz) + 2 * pad;
-        const drawRow = (cells, head) => { const hh = rowH(cells); if (room(hh) && !head) drawRow(b.head, true); let x = M; if (head) { doc.setFillColor(...COL.bx); doc.rect(M, y, CW, hh, 'F'); }
+        const rowH = (cells, hd) => Math.max(hd ? 0 : (b.minH || 0), Math.max(...cells.map((c, i) => wrap(c, cw[i] - 2 * pad, sz).length)) * lh(sz) + 2 * pad);
+        const drawRow = (cells, head) => { const hh = rowH(cells, head); if (room(hh) && !head) drawRow(b.head, true); let x = M; if (head) { doc.setFillColor(...COL.bx); doc.rect(M, y, CW, hh, 'F'); }
           cells.forEach((c, i) => { font(sz, head ? 'bold' : 'normal', head ? COL.ac : null); let yy = y + pad; wrap(c, cw[i] - 2 * pad, sz).forEach(l => { doc.text(l, x + pad, yy + lh(sz) * 0.8); yy += lh(sz); }); x += cw[i]; });
           doc.setDrawColor(...COL.ln); doc.setLineWidth(0.2); doc.line(M, y + hh, W - M, y + hh); y += hh; };
+        if (b.keep) { const tot = rowH(b.head, true) + b.rows.reduce((a, r) => a + rowH(r.map(c => c == null ? '' : String(c))), 0); if (tot < H - 2 * M - 10) room(tot + (b.pre || 0)); }
         drawRow(b.head, true); b.rows.forEach(r => drawRow(r.map(c => c == null ? '' : String(c)))); y += 3; continue;
       }
       if (b.t === 'imgs') {
@@ -156,6 +160,37 @@ const NKP = (() => {
         y += 2; continue;
       }
       if (b.t === 'sign') { room(24); y += 12; doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.3); doc.line(M, y, M + 70, y); y += 1; (b.lines || []).filter(Boolean).forEach(l => text(l, M, 90, 10, 'normal', null, 0)); continue; }
+      if (b.t === 'bul') {
+        const sz = 10, pad = 3, P = { ok: [[232, 246, 238], [170, 215, 185], [20, 90, 50]], dn: [[253, 232, 230], [243, 193, 187], [122, 26, 18]], wn: [COL.wn, [233, 210, 138], [92, 67, 0]], bx: [COL.bx, COL.ln, COL.ac] }[b.c || 'bx'];
+        const L = b.items.map(it => wrap(it, CW - 2 * pad - 5, sz)); const hh = (L.reduce((a, l) => a + l.length, 0) + (b.title ? 1.3 : 0)) * lh(sz) + 2 * pad + L.length * 0.6;
+        room(Math.min(hh, 150)); doc.setFillColor(...P[0]); doc.setDrawColor(...P[1]); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, hh, 2, 2, 'FD');
+        let yy = y + pad; if (b.title) { font(sz + 0.5, 'bold', P[2]); doc.text(clean(b.title), M + pad, yy + lh(sz) * 0.8); yy += lh(sz) * 1.3; }
+        L.forEach(ls => { font(sz, 'normal', [30, 30, 40]); doc.text('•', M + pad + 0.5, yy + lh(sz) * 0.8); ls.forEach(l => { doc.text(l, M + pad + 5, yy + lh(sz) * 0.8); yy += lh(sz); }); yy += 0.6; });
+        y += hh + 3; continue;
+      }
+      if (b.t === 'sem') {
+        const SC = { v: [47, 158, 98], a: [235, 170, 40], r: [214, 72, 52] }, sz = 10;
+        if (b.title) { room(lh(12) + 12); font(11.5, 'bold', COL.ac); doc.text(clean(b.title), M, y + lh(11.5) * 0.8); y += lh(11.5) + 1; }
+        if (b.sub) { font(9.5, 'normal', COL.mu); wrap(b.sub, CW, 9.5).forEach(l => { doc.text(l, M, y + lh(9.5) * 0.8); y += lh(9.5); }); y += 1; }
+        b.rows.forEach(([c, t, d]) => { const L = wrap(d, CW - 14, sz); const hh = Math.max(9, (L.length + 1) * lh(sz) + 2); room(hh);
+          doc.setFillColor(...SC[c]); doc.circle(M + 4, y + 4.2, 3.4, 'F'); font(sz, 'bold'); doc.text(clean(t), M + 11, y + lh(sz) * 0.8 + 0.5); font(sz, 'normal'); L.forEach((l, i) => doc.text(l, M + 11, y + lh(sz) * (1.8 + i) + 0.5)); y += hh + 1; });
+        y += 2; continue;
+      }
+      if (b.t === 'nscale') {
+        const n = b.max - b.min + 1, cw = Math.min(CW / n, 15), x0 = M + (CW - cw * n) / 2, ch = 9;
+        let zl = 0; b.z.forEach(([a, c, l]) => { zl = Math.max(zl, wrap(l, Math.max(cw * (c - a + 1) - 1, 13), 7.8).length); });
+        const hh = lh(11.5) + 1 + wrap(b.uso, CW, 9.3).length * lh(9.3) + ch + 3 + zl * lh(7.8) + 2 + (b.meta ? lh(9.5) + 1 : 0) + 4; room(hh);
+        font(11.5, 'bold', COL.ac); doc.text(clean(b.title), M, y + lh(11.5) * 0.8); y += lh(11.5) + 1;
+        font(9.3, 'normal', COL.mu); wrap(b.uso, CW, 9.3).forEach(l => { doc.text(l, M, y + lh(9.3) * 0.8); y += lh(9.3); }); y += 1;
+        for (let i = 0; i < n; i++) { const v = b.min + i, c = ecol(v, b.min, b.max); doc.setFillColor(...c); doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.6); doc.rect(x0 + i * cw, y, cw, ch, 'FD'); font(11, 'bold', [255, 255, 255]); doc.text(String(v), x0 + i * cw + cw / 2, y + 6.2, { align: 'center' }); }
+        y += ch + 1.2;
+        b.z.forEach(([a, c, l]) => { const xa = x0 + (a - b.min) * cw + 0.8, xb = x0 + (c - b.min + 1) * cw - 0.8; doc.setDrawColor(...COL.mu); doc.setLineWidth(0.25); doc.line(xa, y, xb, y); doc.line(xa, y - 0.8, xa, y); doc.line(xb, y - 0.8, xb, y);
+          font(7.8, 'normal', [40, 40, 50]); const w = Math.max(xb - xa, 13); wrap(l, w, 7.8).forEach((t, k) => doc.text(t, (xa + xb) / 2, y + 3 + k * lh(7.8), { align: 'center' })); });
+        y += 2 + zl * lh(7.8) + 1.5;
+        if (b.meta) { font(9.5, 'bold', COL.te); wrap(b.meta, CW, 9.5).forEach(l => { doc.text(l, M, y + lh(9.5) * 0.8); y += lh(9.5); }); }
+        y += 4; continue;
+      }
+      if (b.t === 'keep') { room(b.h); continue; }
       if (b.t === 'space') { y += b.h || 4; continue; }
     }
     const np = doc.getNumberOfPages();
@@ -177,7 +212,20 @@ const NKP = (() => {
       if (pl.vr) { rows.push(['Más fácil:', c.f || ''], ['Más difícil:', c.m || '']); }
       if (e.o) rows.push(['Nota:', e.o]);
       B.push({ t: 'ex', i, n: c.n, img: await pictPng(e.id), rows, steps: c.p, box: c.s ? 'Cuidado: ' + c.s : '', check: true }); }
-    B.push({ t: 'h2', s: 'Registro: marque cada día que hizo sus ejercicios' }, { t: 'weeks', n: /6/.test(pl.du) ? 6 : /2 sem/.test(pl.du) ? 2 : 4 });
+    B.push(...safetyBlocks(pl));
+    const es = typeof ESC !== 'undefined' ? (pl.es || []).filter(k => ESC[k]) : [];
+    const sc = es.filter(k => !ESC[k].reg);
+    if (sc.length) { B.push({ t: 'h2', s: 'Para anotar cómo se siente' });
+      sc.forEach(k => { const E = ESC[k]; if (E.hab) B.push({ t: 'sem', title: E.n, sub: E.uso, rows: E.z }); else B.push({ t: 'nscale', title: E.n, uso: E.uso, meta: E.meta, min: E.min, max: E.max, z: E.z }); }); }
+    if (es.includes('r')) { const cols = es.filter(k => ESC[k].min != null); const head = ['Fecha', 'Hice mis ejercicios'].concat(cols.includes('d') ? ['Dolor antes', 'Dolor después'] : []).concat(cols.filter(k => k !== 'd').map(k => ESC[k].k[0].toUpperCase() + ESC[k].k.slice(1))).concat(['Notas']);
+      const fixed = 0.13 + 0.15 + (head.length - 3) * 0.12; const w = head.map((hd, i) => i === 0 ? 0.13 : i === 1 ? 0.15 : i === head.length - 1 ? Math.max(0.12, 1 - fixed) : 0.12);
+      B.push({ t: 'keep', h: 140 }, { t: 'h2', s: 'Registro diario' }, { t: 'p', s: ESC.r.uso, sz: 9.5, c: 'mu' }, { t: 'table', head, w, sz: 9, keep: true, minH: 9.5, rows: Array.from({ length: 14 }, () => head.map(() => ' ')) }); }
+    else B.push({ t: 'h2', s: 'Registro: marque cada día que hizo sus ejercicios' }, { t: 'weeks', n: /6/.test(pl.du) ? 6 : /2 sem/.test(pl.du) ? 2 : 4 });
+    return B;
+  }
+  function safetyBlocks(pl) {
+    const B = [];
+    if (pl.sg !== false && typeof CASA_NO !== 'undefined') B.push({ t: 'h2', s: 'Su seguridad' }, { t: 'bul', c: 'bx', title: 'Antes de empezar', items: CASA_ANTES }, { t: 'bul', c: 'dn', title: 'No haga los ejercicios ese día si:', items: CASA_NO }, { t: 'bul', c: 'ok', title: 'Es normal y puede seguir si siente:', items: CASA_OK }, { t: 'sem', title: 'Semáforo para guiarse', rows: CASA_SEM });
     B.push({ t: 'box', c: 'wn', title: 'Cuándo detenerse', s: typeof CASA_ALTO !== 'undefined' ? CASA_ALTO : '', sz: 10 });
     return B;
   }
@@ -186,7 +234,10 @@ const NKP = (() => {
     const L = ['Mis ejercicios para la casa' + (pl.n ? ' · ' + pl.n : ''), [fmtF(pl.f), pl.pr, pl.ce].filter(Boolean).join(' · ')];
     if (pl.fr || pl.du || pl.in) L.push('', [pl.fr, pl.du, pl.in].filter(Boolean).join(' · ')); if (pl.no) L.push(pl.no);
     let i = 0; pl.x.forEach(e => { const c = exInfo(e); if (!c) return; i++; L.push('', `${i}. ${c.n}`, `   Cuánto: ${c.d}`, ...c.p.map((s, k) => `   ${k + 1}) ${s}`)); if (c.s) L.push('   Cuidado: ' + c.s); if (e.o) L.push('   Nota: ' + e.o); });
-    L.push('', typeof CASA_ALTO !== 'undefined' ? CASA_ALTO : ''); return L.join('\n');
+    if (pl.sg !== false && typeof CASA_NO !== 'undefined') L.push('', 'No haga los ejercicios ese día si:', ...CASA_NO.map(x => '- ' + x), '', 'Es normal y puede seguir si siente:', ...CASA_OK.map(x => '- ' + x), '', 'Semáforo:', ...CASA_SEM.map(x => '- ' + x[1] + '. ' + x[2]));
+    L.push('', 'Cuándo detenerse: ' + (typeof CASA_ALTO !== 'undefined' ? CASA_ALTO : ''));
+    (typeof ESC !== 'undefined' ? (pl.es || []) : []).filter(k => ESC[k] && ESC[k].min != null).forEach(k => L.push('', ESC[k].n + ': ' + ESC[k].uso + ' ' + (ESC[k].meta || '')));
+    return L.join('\n');
   }
   /* ---------- entregar un archivo ---------- */
   function deliver(blob, name, ui) {

@@ -3,8 +3,8 @@
 let HP = null; const HP_K = 'nk_casa_draft', HH_K = 'nk_casa_hist';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, x: [] }, o || {});
-function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); return HP; }
+const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, sg: true, es: ['d'], x: [] }, o || {});
+function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); if (!Array.isArray(HP.es)) HP.es = ['d']; if (HP.sg == null) HP.sg = true; return HP; }
 const hpSave = () => lsSet(HP_K, HP);
 function openHomePlan(ids, name, p) {
   HP = hpNew({ n: name || '', x: [...new Set(ids)].filter(id => CASA[id]).map(id => ({ id, d: '', o: '' })), pid: p ? p.id : '' }); hpSave(); go('casa');
@@ -142,6 +142,15 @@ function vCasa(app) {
     h('div', { class: 'lbl mt12' }, 'Nota general'), noT,
     h('label', { class: 'row mt12' }, inp(pl, 'vr', { type: 'checkbox' }, sv), 'Incluir "más fácil" y "más difícil" en cada ejercicio'),
     h('div', { class: 'grid2 mt6' }, field('Profesional', inp(pl, 'pr', { placeholder: 'Klgo. Nombre' }, sv)), field('Centro', inp(pl, 'ce', { placeholder: 'Opcional' }, sv)))));
+  /* seguridad y automonitoreo */
+  const EL = { d: 'Dolor 0–10', b: 'Borg 6–20', c: 'Borg modificada 0–10', m: 'Mareo 0–10', f: 'Cansancio 0–10', h: 'Prueba del habla', r: 'Registro diario' };
+  m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Seguridad y automonitoreo'),
+    h('label', { class: 'row' }, inp(pl, 'sg', { type: 'checkbox' }, sv), 'Incluir guía de seguridad: cuándo no hacerlos, qué es normal y semáforo'),
+    h('div', { class: 'small mut mt6' }, 'Siempre se incluye el recuadro "Cuándo detenerse" con las señales de alarma y el 131.'),
+    h('div', { class: 'lbl mt12' }, 'Escalas para que el paciente se automonitoree (en el PDF y en la página del QR)'),
+    chips(ESC_ORD.map(k => [k, EL[k]]), k => pl.es.includes(k), k => { pl.es = pl.es.includes(k) ? pl.es.filter(x => x !== k) : ESC_ORD.filter(x => x === k || pl.es.includes(x)); sv(); }, 'wrap'),
+    h('button', { class: 'btn sm mt6', onclick: () => escPreview() }, 'Ver cómo se explican'),
+    h('div', { class: 'small mut mt6' }, 'Las escalas de Borg se presentan con descripciones simples redactadas para pacientes, no con las anclas verbales oficiales (protegidas por derechos de autor). Si tu centro tiene la versión oficial con licencia, puedes entregarla impresa junto al plan.')));
   /* entregar */
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Entregar al paciente'),
     h('div', { class: 'grid2' }, h('button', { class: 'btn pr', onclick: () => hpQR(pl) }, '▦ Mostrar QR'), h('button', { class: 'btn pr', onclick: () => hpPdf(pl) }, '📄 PDF para imprimir')),
@@ -153,4 +162,14 @@ function vCasa(app) {
   if (H.length) m.append(h('div', { class: 'card flush' }, h('div', { class: 'ct', style: 'padding:12px 14px 0' }, 'Planes recientes'), H.map(x => h('div', { class: 'pi', onclick: async () => { if (pl.x.length && !(await ask('Abrir plan', 'Se reemplazará el borrador actual.', 'Abrir'))) return; HP = Object.assign(hpNew(), x.pl); hpSave(); render(); window.scrollTo(0, 0); } },
     h('div', { class: 'grow' }, h('div', { class: 'nm' }, x.n || 'Sin nombre'), h('div', { class: 'mt' }, x.c + ' ejercicios · ' + new Date(x.ts).toLocaleDateString('es-CL'))), h('span', { class: 'tag mu' }, 'Abrir')))));
   drawSel(); drawCat();
+}
+
+function escPreview() {
+  const body = h('div', null, ESC_ORD.map(k => { const E = ESC[k];
+    return h('div', { class: 'card' }, h('div', { class: 'ct' }, E.n), h('div', { class: 'small mut' }, E.uso),
+      E.min != null ? h('div', { class: 'escrow' }, Array.from({ length: E.max - E.min + 1 }, (_, i) => { const v = E.min + i, c = escCol(v, E.min, E.max); return h('span', { style: `background:rgb(${c.join(',')})` }, String(v)); })) : null,
+      E.z && !E.hab ? h('div', { class: 'small mt6' }, E.z.map(z => (z[0] === z[1] ? z[0] : z[0] + '–' + z[1]) + ': ' + z[2]).join(' · ')) : null,
+      E.hab ? h('ul', { class: 'small' }, E.z.map(z => h('li', null, h('b', null, z[1] + ': '), z[2]))) : null,
+      E.meta ? h('div', { class: 'small mt6' }, h('b', null, E.meta)) : null); }));
+  return modal('Escalas para el paciente', body, [{ l: 'Cerrar', v: true }], 'tall');
 }

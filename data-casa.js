@@ -173,3 +173,31 @@ const CASA_FREC = ['Todos los días', '5 días a la semana', '3 días a la seman
 const CASA_DUR = ['Por 2 semanas', 'Por 4 semanas', 'Por 6 semanas', 'Hasta su próximo control'];
 const CASA_INT = ['Esfuerzo moderado: puede hablar, pero no cantar', 'Esfuerzo suave: puede conversar sin problema', 'Hasta sentir cansancio en el músculo, sin dolor', 'Sin dolor: se permite una molestia leve si pasa en minutos'];
 const CASA_ALTO = 'Deténgase y consulte si siente dolor en el pecho, falta de aire que no pasa con el descanso, mareo fuerte, palpitaciones o un dolor que aumenta. Llame al 131 (SAMU) si aparece de golpe: cara desviada, brazo o pierna débil, dificultad para hablar o para ver, o pérdida de conocimiento.';
+
+/* ---------- v1.13: guía de seguridad (cuándo no, qué es normal, semáforo) ---------- */
+const CASA_ANTES = ['Use ropa cómoda y zapatos cerrados que no resbalen.', 'Tenga cerca una silla firme o un mesón para afirmarse, y el piso despejado.', 'Tome agua antes y después.', 'Si tiene diabetes y usa insulina u otros remedios para el azúcar, tenga a mano algo dulce.'];
+const CASA_NO = ['Tiene fiebre, una infección o se siente enfermo.', 'Tiene dolor en el pecho, falta de aire estando quieto, palpitaciones o un mareo fuerte.', 'Se cayó hace poco, se golpeó la cabeza o le quedó un dolor fuerte, y no lo han evaluado.', 'Tiene un dolor nuevo e intenso, o una pierna hinchada, roja y caliente.', 'Su presión o su azúcar están fuera de los valores que le indicó su equipo de salud (si los controla en casa).'];
+const CASA_OK = ['Respirar más rápido y sentir calor mientras hace los ejercicios, si se le pasa en pocos minutos al descansar.', 'Sentir cansancio en los músculos que trabajó.', 'Un dolor muscular leve al día siguiente, que se pasa en 1 a 2 días.', 'En los ejercicios para el mareo: un mareo leve que se pasa en pocos minutos.'];
+const CASA_SEM = [
+  ['v', 'Verde: siga', 'Dolor de 0 a 3, esfuerzo moderado y se siente bien.'],
+  ['a', 'Amarillo: haga menos', 'Dolor de 4 a 6, o una molestia o un cansancio que dura hasta el día siguiente. Haga menos repeticiones o más suave, y coméntelo en su control.'],
+  ['r', 'Rojo: deténgase', 'Dolor de 7 a 10 o cualquier señal de alarma. Deténgase y consulte.']];
+/* ---------- escalas para que el paciente se automonitoree ---------- */
+const ESC = {
+  d: { n: 'Dolor (0 a 10)', k: 'dolor', min: 0, max: 10, uso: 'Marque el número que mejor describe su dolor ahora. 0 es sin dolor y 10 el peor dolor que pueda imaginar.', meta: 'Durante los ejercicios, ideal 0 a 3.',
+    z: [[0, 0, 'Sin dolor'], [1, 3, 'Leve'], [4, 6, 'Moderado'], [7, 9, 'Intenso'], [10, 10, 'El peor imaginable']] },
+  b: { n: 'Escala de Borg (6 a 20): esfuerzo', k: 'esfuerzo', min: 6, max: 20, uso: 'Mientras hace ejercicio, piense en qué tan fuerte siente el esfuerzo de todo el cuerpo (respiración, cansancio, calor).', meta: 'Su meta habitual: 12 a 14.',
+    z: [[6, 6, 'En reposo'], [7, 9, 'Muy suave'], [10, 11, 'Suave'], [12, 14, 'Moderado: respira más rápido, pero puede hablar'], [15, 16, 'Fuerte: le cuesta hablar'], [17, 19, 'Muy fuerte'], [20, 20, 'Máximo']] },
+  c: { n: 'Escala de Borg modificada (0 a 10): falta de aire o cansancio', k: 'falta de aire', min: 0, max: 10, uso: 'Marque cuánta falta de aire o cansancio siente durante o justo después del ejercicio.', meta: 'Su meta habitual: 3 a 4.',
+    z: [[0, 0, 'Nada'], [1, 2, 'Muy poco'], [3, 4, 'Moderado'], [5, 6, 'Intenso'], [7, 9, 'Muy intenso'], [10, 10, 'Máximo']] },
+  m: { n: 'Mareo (0 a 10)', k: 'mareo', min: 0, max: 10, uso: 'Marque cuánto mareo siente durante sus ejercicios. 0 es nada y 10 el peor mareo.', meta: 'En los ejercicios para el mareo se espera un mareo leve o moderado (hasta 4 o 5) que se pase en pocos minutos.',
+    z: [[0, 0, 'Nada'], [1, 3, 'Leve'], [4, 6, 'Moderado'], [7, 10, 'Fuerte']] },
+  f: { n: 'Cansancio del día (0 a 10)', k: 'cansancio', min: 0, max: 10, uso: 'Marque su cansancio general del día. 0 es con energía y 10 agotado.', meta: 'Si al día siguiente su cansancio sube 2 o más puntos, haga menos la próxima vez.',
+    z: [[0, 0, 'Con energía'], [1, 3, 'Poco'], [4, 6, 'Moderado'], [7, 9, 'Mucho'], [10, 10, 'Agotado']] },
+  h: { n: 'Prueba del habla', hab: true, uso: 'Sirve para saber si su esfuerzo es el adecuado mientras camina o pedalea.',
+    z: [['v', 'Puede cantar', 'Muy suave: puede aumentar un poco el ritmo.'], ['a', 'Puede hablar en frases cortas, pero no cantar', 'Intensidad adecuada para la mayoría de los ejercicios.'], ['r', 'No puede decir más de 2 o 3 palabras', 'Demasiado fuerte: baje el ritmo.']] },
+  r: { n: 'Registro diario', reg: true, uso: 'Anote cada día que hace sus ejercicios. Lleve esta hoja a su próximo control.' }
+};
+const ESC_ORD = ['d', 'b', 'c', 'm', 'f', 'h', 'r'];
+const escCol = (v, min, max) => { const t = Math.max(0, Math.min(1, (v - min) / (max - min))); const a = [47, 158, 98], b = [245, 190, 60], c = [214, 72, 52];
+  const m = (p, q, u) => p.map((x, i) => Math.round(x + (q[i] - x) * u)); return t < .5 ? m(a, b, t * 2) : m(b, c, (t - .5) * 2); };
