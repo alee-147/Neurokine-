@@ -1,0 +1,6 @@
+Bibliotecas de terceros incluidas en NeuroKine (todas con licencia MIT):
+- jsPDF 4.2.1 — (c) 2010-2025 James Hall, yWorks GmbH y colaboradores. https://github.com/parallax/jsPDF
+- qrcode-generator — (c) 2009 Kazuhiko Arase. https://github.com/kazuhikoarase/qrcode-generator
+- tiny-inflate 1.0.3 — (c) Devon Govett. https://github.com/foliojs/tiny-inflate
+"QR Code" es marca registrada de DENSO WAVE INCORPORATED.
+Licencia MIT: se permite usar, copiar, modificar y distribuir con el aviso de copyright y esta licencia incluidos. El software se entrega "tal cual", sin garantía.
