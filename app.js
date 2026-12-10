@@ -223,6 +223,7 @@ function parse() {
   if (a[0] === 'evaluar') return { v: 'evs' };
   if (a[0] === 'guia') return { v: 'guia', id: a[1] };
   if (a[0] === 'ajustes') return { v: 'cfg' };
+  if (a[0] === 'casa') return { v: 'casa' };
   return { v: 'list' };
 }
 function go(hash, replace) { if (replace) { history.replaceState(null, '', '#' + hash); route(); } else location.hash = hash; }
@@ -230,8 +231,8 @@ function route() { flush(); stopTick(); R = parse(); render(); window.scrollTo(0
 window.addEventListener('hashchange', route);
 function render() {
   const app = $('#app'); app.innerHTML = '';
-  ({ list: vList, pac: vPac, ses: vSes, lib: vLib, guia: vGuia, cfg: vCfg, evs: vEvs })[R.v](app);
-  if (['list', 'lib', 'guia', 'cfg', 'evs'].includes(R.v)) app.append(nav());
+  ({ list: vList, pac: vPac, ses: vSes, lib: vLib, guia: vGuia, cfg: vCfg, evs: vEvs, casa: vCasa })[R.v](app);
+  if (['list', 'lib', 'guia', 'cfg', 'evs', 'casa'].includes(R.v)) app.append(nav());
 }
 function tabCenter(tb) { requestAnimationFrame(() => { const on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }); }
 function topbar(title, sub, back, right) {
@@ -252,7 +253,7 @@ function vList(app) {
   const days = CFG.lastBackup ? (Date.now() - CFG.lastBackup) / 864e5 : Infinity;
   if (all.length && days > 7) m.append(h('div', { class: 'banner' }, h('span', { class: 'grow' }, CFG.lastBackup ? `Último respaldo hace ${Math.floor(days)} días.` : 'Aún no hay respaldo.', ' Los datos viven solo en este dispositivo.'), h('button', { class: 'btn sm', onclick: exportBackup }, 'Respaldar')));
   const q = h('input', { class: 'search', type: 'search', placeholder: 'Buscar paciente o patología', value: LQ });
-  const list = h('div', { class: 'card flush' }); m.append(q, list);
+  const list = h('div', { class: 'card flush' }); m.append(h('button', { class: 'card hpcta', onclick: () => go('casa') }, h('span', { class: 'hpic' }, '🏠'), h('span', { class: 'grow' }, h('b', null, 'Plan para la casa'), h('span', { class: 'small mut' }, 'Arma ejercicios con dibujos y entrégalos en PDF o con QR, sin crear ficha')), '›'), q, list);
   const draw = () => {
     list.innerHTML = ''; const s = LQ.toLowerCase();
     const rows = all.filter(p => !s || [p.d.nombre, patOf(p).n, p.d.dx].join(' ').toLowerCase().includes(s)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -328,6 +329,7 @@ function tEval(m, p) {
   c.append(h('div', { class: 'grid2 mt12' }, field('Ayuda técnica', inp(pf, 'ayuda', { placeholder: 'Bastón, andador, AFO…' }, () => save(p))), field('Meta del paciente', inp(pf, 'meta', { placeholder: '¿Qué quiere volver a hacer?' }, () => save(p)))));
   m.append(c);
   m.append(h('button', { class: 'btn full mb8', onclick: () => reportModal(p) }, '📄 Informe de evaluación (PDF)'));
+  m.append(h('button', { class: 'btn full mb8', onclick: () => { const ls = [...(p.ses || [])].reverse().find(x => (x.domic && x.domic.length) || (x.items && x.items.length)); openHomePlan(ls ? (ls.domic && ls.domic.length ? ls.domic : ls.items.map(i => i.ex)) : hpSuggest(p.d.pat, Math.max(1, nivelOf(p)), 6), CFG.priv ? initials(p.d.nombre) : (p.d.nombre || '').split(' ')[0], p); } }, '🏠 Plan para la casa (PDF o QR)'));
   const pat = patOf(p), L = latestAll(p), bat = battery(p), done = bat.filter(t => L[t]).length;
   if (typeof RAP !== 'undefined' && RAP[pat.id]) m.append(rapCard(RAP[pat.id], p, L));
   const b = h('div', { class: 'card' }, h('div', { class: 'row sb' }, h('div', { class: 'ct' }, 'Batería sugerida · ' + pat.n.split(' (')[0]), h('span', { class: 'tag' }, done + '/' + bat.length)), h('div', { class: 'bar' }, h('i', { style: `width:${bat.length ? done / bat.length * 100 : 0}%` })));
@@ -547,7 +549,7 @@ function sCierre(m, p, s) {
   const hc = h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Programa para la casa'), h('div', { class: 'small mut mb8' }, 'Elige 3–5 ejercicios que pueda hacer solo o con su cuidador. La práctica diaria multiplica la dosis.'));
   const exIds = [...new Set(s.items.map(i => i.ex))];
   exIds.forEach(id => { const e = EX.find(x => x.id === id); if (!e) return; const cb = h('input', { type: 'checkbox' }); cb.checked = s.domic.includes(id); cb.onchange = () => { const i = s.domic.indexOf(id); i >= 0 ? s.domic.splice(i, 1) : s.domic.push(id); save(p); }; hc.append(h('label', { class: 'chkrow' }, cb, h('span', null, e.n))); });
-  hc.append(h('div', { class: 'row mt12' }, h('button', { class: 'btn', onclick: () => homeProgram(p, s, 'copy') }, 'Copiar texto'), h('button', { class: 'btn', onclick: () => homeProgram(p, s, 'print') }, 'Imprimir / PDF')));
+  hc.append(h('div', { class: 'row mt12' }, h('button', { class: 'btn', onclick: () => homeProgram(p, s, 'copy') }, 'Copiar texto'), h('button', { class: 'btn pr', onclick: () => openHomePlan(s.domic, CFG.priv ? initials(p.d.nombre) : (p.d.nombre || '').split(' ')[0], p) }, 'PDF o QR para la casa')));
   m.append(hc);
   m.append(h('button', { class: 'btn pr full', onclick: () => { s.estado = 'cerrada'; save(p); flush(); toast('Sesión cerrada'); go('p/' + p.id + '/hoy', true); } }, s.estado === 'cerrada' ? 'Guardar cambios' : 'Cerrar sesión'));
 }
@@ -606,7 +608,7 @@ function vLib(app) {
   const ds = h('select', null, h('option', { value: '' }, 'Todos los dominios'), Object.entries(DOMS).map(([k, v]) => h('option', { value: k }, v))); ds.value = LB.dom;
   const ps = h('select', null, h('option', { value: '' }, 'Todas las patologías'), PATS.map(x => h('option', { value: x.id }, x.n))); ps.value = LB.pat;
   const lvC = chips(NIVELES.map((l, i) => [i, l]), v => LB.lv === v, v => { LB.lv = LB.lv === v ? null : v; draw(); }, 'scroll');
-  const list = h('div', { class: 'card flush' }); m.append(si, h('div', { class: 'grid2 mt6' }, ds, ps), h('div', { class: 'lbl mt12' }, 'Nivel del paciente'), lvC, list);
+  const list = h('div', { class: 'card flush' }); m.append(h('button', { class: 'btn full mb8', onclick: () => go('casa') }, '🏠 Armar plan para la casa'), si, h('div', { class: 'grid2 mt6' }, ds, ps), h('div', { class: 'lbl mt12' }, 'Nivel del paciente'), lvC, list);
   const draw = () => {
     list.innerHTML = ''; const q = LB.q.toLowerCase(); const pt = LB.pat ? PAT[LB.pat] : null;
     const rows = EX.filter(e => (!LB.dom || e.dom === LB.dom) && (LB.lv == null || (LB.lv >= e.lv[0] && LB.lv <= e.lv[1])) && (!pt || !e.pat || e.pat.some(t => pt.tags.includes(t))) && (!q || (e.n + ' ' + e.desc + ' ' + (e.tip || '')).toLowerCase().includes(q)));
@@ -802,12 +804,13 @@ function vCfg(app) {
   app.append(topbar('Ajustes')); const m = h('main'); app.append(m);
   m.append(h('div', { class: 'card' }, field('Tu nombre (aparece en el programa para la casa y en los informes)', inp(CFG, 'prof', { placeholder: 'Klgo. Nombre Apellido' }, saveCfg)),
     h('div', { class: 'grid2' }, field('RUT o registro SIS (informes)', inp(CFG, 'rut', { placeholder: 'Opcional' }, saveCfg)), field('Centro', inp(CFG, 'centro', { placeholder: 'Opcional' }, saveCfg))),
+    field('Dirección pública de la app (para los QR)', inp(CFG, 'pubUrl', { placeholder: homeBase(), type: 'url' }, saveCfg), 'Tu enlace de GitHub Pages, por ejemplo https://usuario.github.io/neurokine/. Si lo dejas vacío se usa la dirección actual.'),
     h('label', { class: 'row mt12' }, inp(CFG, 'priv', { type: 'checkbox' }, saveCfg), 'Mostrar solo iniciales de los pacientes'),
     h('label', { class: 'row mt12' }, inp(CFG, 'protoOpen', { type: 'checkbox' }, saveCfg), 'Mostrar siempre abierto el protocolo "Cómo se realiza"')));
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Respaldo'), h('div', { class: 'small mut mb8' }, 'Los datos quedan solo en este dispositivo. Exporta un respaldo seguido y guárdalo en un lugar protegido. ' + (CFG.lastBackup ? 'Último: ' + new Date(CFG.lastBackup).toLocaleString('es-CL') + '.' : '')),
     h('div', { class: 'row' }, h('button', { class: 'btn pr', onclick: () => exportBackup() }, 'Exportar respaldo'), h('button', { class: 'btn', onclick: importBackup }, 'Importar'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.11 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.12.1 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];

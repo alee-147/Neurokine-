@@ -13,7 +13,18 @@ Para actualizar: arrastra la carpeta nueva al mismo sitio (pestaña "Deploys"). 
 
 
 Herramientas con sensores (Evaluar > Herramientas con el teléfono):
-- Requieren abrir la app desde el enlace https de Netlify.
+- Requieren abrir la app desde su enlace https (GitHub Pages o Netlify).
 - En iPhone, al iniciar la primera medición Safari pide permiso de "Movimiento y orientación": acéptalo.
 - Si lo rechazaste: Ajustes > Safari > Configuración de sitios web > Movimiento y orientación.
 - Son medidas complementarias: valida contra tu cronómetro y los tests estándar.
+
+
+Plan para la casa con PDF y QR (v1.12)
+- Al subir a GitHub, sube TODO el contenido, incluidas las carpetas "casa" y "lib"
+  (en GitHub: Add file > Upload files y arrastra los archivos y las dos carpetas).
+- En Ajustes, escribe la "Dirección pública de la app" (tu enlace de GitHub Pages, por ejemplo
+  https://usuario.github.io/neurokine/). Los QR apuntan a esa dirección + "casa/".
+- El QR lleva el plan dentro del enlace (después del #): no se envía ni se guarda en ningún servidor.
+  El paciente lo abre con la cámara del celular; luego funciona sin internet y puede guardarlo en PDF.
+- Prueba el QR una vez con tu propio celular antes de usarlo con pacientes.
+- Bibliotecas incluidas (jsPDF, qrcode-generator, tiny-inflate): licencia MIT, ver lib/LICENCIAS.txt.

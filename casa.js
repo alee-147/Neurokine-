@@ -1,0 +1,156 @@
+/* NeuroKine · Plan para la casa (v1.12): armar, imprimir en PDF y entregar por QR sin correo ni celular. */
+'use strict';
+let HP = null; const HP_K = 'nk_casa_draft', HH_K = 'nk_casa_hist';
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, x: [] }, o || {});
+function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); return HP; }
+const hpSave = () => lsSet(HP_K, HP);
+function openHomePlan(ids, name, p) {
+  HP = hpNew({ n: name || '', x: [...new Set(ids)].filter(id => CASA[id]).map(id => ({ id, d: '', o: '' })), pid: p ? p.id : '' }); hpSave(); go('casa');
+  const miss = ids.filter(id => !CASA[id]).length; if (miss) setTimeout(() => toast(miss + ' ejercicio(s) de la sesión no tienen versión para la casa'), 300);
+}
+function homeBase() {
+  let b = (CFG.pubUrl || '').trim(); if (b) return b.replace(/[#?].*$/, '').replace(/index\.html$/, '').replace(/\/?$/, '/');
+  return location.origin + location.pathname.replace(/[^/]*$/, '');
+}
+const homeBaseOk = () => !!CFG.pubUrl || (!window.NK_PREVIEW && location.protocol === 'https:');
+async function homeUrl(pl) { return homeBase() + 'casa/#' + await NKP.encode(pl); }
+function hpHist(pl) {
+  const H = lsGet(HH_K, []); const k = NKP.pack(pl); const i = H.findIndex(x => x.k === k); if (i >= 0) H.splice(i, 1);
+  H.unshift({ k, ts: Date.now(), n: pl.n, c: pl.x.length, pl: JSON.parse(JSON.stringify(pl)) }); lsSet(HH_K, H.slice(0, 15));
+}
+const pdfName = (pre, nm) => pre + (nm ? '-' + nm.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() : '') + '-' + today() + '.pdf';
+/* entrega de PDF: compartir, descargar o abrir; sin depender del diálogo de impresión */
+function pdfModal(blob, name, fallback) {
+  const D = NKP.deliver(blob, name);
+  const b = h('div', null, h('p', { class: 'mt0' }, 'Archivo listo (' + Math.round(D.size / 1024) + ' KB).'),
+    h('div', { class: 'chips col' },
+      D.canShare ? h('button', { class: 'btn pr full', onclick: D.share }, 'Compartir o guardar (impresora, Archivos, Drive…)') : null,
+      h('button', { class: 'btn full' + (D.canShare ? '' : ' pr'), onclick: D.dl }, 'Descargar PDF'),
+      h('button', { class: 'btn full', onclick: D.open }, 'Abrir PDF para ver o imprimir')),
+    h('div', { class: 'small mut mt12' }, 'Para imprimir en el centro: descárgalo y envíalo a la impresora desde el visor de PDF, o compártelo con el computador de la impresora.'),
+    fallback ? h('button', { class: 'btn sm mt12', onclick: () => { closeTop(); fallback(); } }, 'Usar la impresión del navegador') : null);
+  return modal('PDF', b, [{ l: 'Cerrar', v: true }]);
+}
+async function hpPdf(pl) {
+  if (!pl.x.length) { toast('Agrega al menos un ejercicio'); return; }
+  toast('Generando PDF…');
+  try { const logo = await NKP.imgPng('icon-192.png'); const url = homeBaseOk() ? await homeUrl(pl) : ''; const blob = await NKP.planPdf(pl, { logo, url });
+    hpHist(pl); pdfModal(blob, pdfName('ejercicios-casa', pl.n), () => hpPrint(pl));
+  } catch (e) { console.error(e); modal('No se pudo crear el PDF', h('p', null, (e && e.message) || 'Error desconocido', h('br'), 'Puedes usar la impresión del navegador.'), [{ l: 'Cerrar', v: null }, { l: 'Imprimir', c: 'pr', v: () => { hpPrint(pl); return true; } }]); }
+}
+async function hpPrint(pl) {
+  const pr = $('#print'); pr.innerHTML = ''; pr.className = 'casa';
+  const url = homeBaseOk() ? await homeUrl(pl) : '';
+  pr.append(h('div', { class: 'phead' }, h('div', null, h('h1', null, 'Mis ejercicios para la casa'), h('p', null, [pl.n, NKP.fmtF(pl.f), pl.pr, pl.ce].filter(Boolean).join(' · ')), pl.c ? h('p', null, 'Próximo control: ' + NKP.fmtF(pl.c)) : null),
+    url ? h('div', { class: 'pqr', html: NKP.qrSVG(url) + '<div>Escanee con el celular</div>' }) : null),
+    h('p', null, [pl.fr, pl.du, pl.in].filter(Boolean).join(' · ')), pl.no ? h('p', null, pl.no) : null);
+  let i = 0; pl.x.forEach(e => { const c = CASA[e.id]; if (!c) return; i++;
+    pr.append(h('div', { class: 'pex' }, pic(e.id, 'pr'), h('h2', null, i + '. ' + c.n), h('p', null, h('b', null, 'Cuánto: '), e.d || c.d), c.mat ? h('p', null, h('b', null, 'Material: '), c.mat) : null,
+      h('ol', null, c.p.map(s => h('li', null, s))), c.s ? h('p', null, h('b', null, 'Cuidado: '), c.s) : null, e.o ? h('p', null, h('b', null, 'Nota: '), e.o) : null, h('div', { class: 'boxes' }, 'L ☐  M ☐  M ☐  J ☐  V ☐  S ☐  D ☐'))); });
+  pr.append(h('p', { class: 'warn' }, CASA_ALTO));
+  setTimeout(() => { try { window.print(); } catch (e) { toast('No se pudo abrir la impresión'); } }, 150);
+}
+async function hpQR(pl) {
+  if (!pl.x.length) { toast('Agrega al menos un ejercicio'); return; }
+  const url = await homeUrl(pl); hpHist(pl);
+  let q; try { q = NKP.qr(url, 'M'); } catch (e) { modal('QR', h('p', null, 'El plan es demasiado largo para un QR. Acorta las notas o quita ejercicios.'), [{ l: 'Cerrar', v: true }]); return; }
+  const n = q.getModuleCount();
+  const box = h('div', { class: 'qrbig', html: NKP.qrSVG(url) });
+  modal('QR para el paciente', h('div', null, box,
+    h('p', { class: 'center mt6' }, h('b', null, 'Pídele que abra la cámara del celular y apunte al código.'), h('br'), 'Se abrirán sus ejercicios con dibujos; puede guardarlos y verlos sin internet después.'),
+    !homeBaseOk() ? h('div', { class: 'alert' }, window.NK_PREVIEW ? 'Estás en la vista previa: este QR no abrirá en el celular del paciente. Úsalo desde tu app publicada en GitHub.' : 'Configura en Ajustes la dirección pública de la app (tu enlace de GitHub Pages) para que el QR funcione.') : null,
+    n > 85 ? h('div', { class: 'banner' }, 'QR muy denso (' + n + ' módulos): si al paciente le cuesta leerlo, acorta las notas.') : null,
+    h('div', { class: 'small mut' }, 'El plan va dentro del código: no se sube a ningún servidor ni se guarda fuera de este teléfono. ' + (pl.n ? 'Incluye el nombre "' + pl.n + '"; usa iniciales si prefieres.' : '')),
+    h('div', { class: 'row mt6' }, h('button', { class: 'btn sm', onclick: () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Enlace copiado'), () => toast(url)) }, 'Copiar enlace'), h('button', { class: 'btn sm', onclick: () => window.open(url, '_blank') }, 'Probar aquí'))), [{ l: 'Listo', v: true }], 'tall');
+}
+function hpExModal(id) {
+  const c = CASA[id], e = EX.find(x => x.id === id); if (!c) return;
+  return modal(c.n, h('div', null, pic(id, 'lg'), h('p', null, h('b', null, 'Cuánto: '), c.d), c.mat ? h('p', null, h('b', null, 'Material: '), c.mat) : null, h('ol', null, c.p.map(s => h('li', null, s))),
+    c.s ? h('div', { class: 'alert' }, c.s) : null, c.f ? h('p', null, h('b', null, 'Más fácil: '), c.f) : null, c.m ? h('p', null, h('b', null, 'Más difícil: '), c.m) : null,
+    e ? h('p', { class: 'small mut' }, 'Versión clínica: ' + e.n + ' · ' + DOMS[e.dom]) : null), [{ l: 'Cerrar', v: true }]);
+}
+function hpSuggest(patId, lv, n) {
+  const pt = PAT[patId]; if (!pt) return [];
+  const sc = Object.keys(CASA).map(id => { const e = EX.find(x => x.id === id); if (!e || lv < e.lv[0] || lv > e.lv[1]) return null;
+    let s = (pt.w[e.dom] || 0) + ((pt.core || []).includes(id) ? 3 : 0) + (e.pat && e.pat.some(t => pt.tags.includes(t)) ? 1.2 : 0) - (e.pat && !e.pat.some(t => pt.tags.includes(t)) ? 3 : 0);
+    if (['ve', 'fa', 're'].some(p => id.startsWith(p)) && !(e.pat || []).some(t => pt.tags.includes(t))) s -= 3; return s > 0 ? { id, s, dom: e.dom } : null; }).filter(Boolean).sort((a, b) => b.s - a.s);
+  const out = [], per = {}; for (const x of sc) { if ((per[x.dom] || 0) >= 2) continue; out.push(x.id); per[x.dom] = (per[x.dom] || 0) + 1; if (out.length >= n) break; }
+  return out;
+}
+let HQ = { q: '', dom: '' };
+function vCasa(app) {
+  const pl = hpGet();
+  app.append(topbar('Plan para la casa', 'Ejercicios con dibujos, en PDF o con QR', ''));
+  const m = h('main'); app.append(m);
+  const sv = () => hpSave();
+  /* datos */
+  m.append(h('div', { class: 'card' }, field('Nombre o iniciales (opcional)', inp(pl, 'n', { placeholder: 'Ej.: Sra. Ana o A. P.' }, sv)),
+    h('div', { class: 'grid2' }, field('Fecha', inp(pl, 'f', { type: 'date' }, sv)), field('Próximo control (opcional)', inp(pl, 'c', { type: 'date' }, sv)))));
+  /* ejercicios elegidos */
+  const sel = h('div', { class: 'card' }); m.append(sel);
+  const drawSel = () => {
+    sel.innerHTML = ''; sel.append(h('div', { class: 'row sb' }, h('div', { class: 'ct' }, 'Ejercicios del plan (' + pl.x.length + ')'), pl.x.length ? h('button', { class: 'btn sm', onclick: async () => { if (await ask('Vaciar plan', 'Se quitarán todos los ejercicios del plan.', 'Vaciar', true)) { pl.x = []; sv(); drawSel(); drawCat(); } } }, 'Vaciar') : null));
+    if (!pl.x.length) { sel.append(h('div', { class: 'empty' }, 'Elige una plantilla o agrega ejercicios del catálogo. Lo ideal son 3 a 6.')); return; }
+    if (pl.x.length > 8) sel.append(h('div', { class: 'banner' }, 'Son muchos ejercicios: con 3 a 6 es más probable que el paciente los haga.'));
+    pl.x.forEach((e, i) => { const c = CASA[e.id]; if (!c) return;
+      const dose = h('input', { value: e.d || '', placeholder: c.d }); dose.oninput = () => { e.d = dose.value; sv(); };
+      const note = h('input', { value: e.o || '', placeholder: 'Nota para el paciente (opcional)' }); note.oninput = () => { e.o = note.value; sv(); };
+      const mv = d => { const j = i + d; if (j < 0 || j >= pl.x.length) return; [pl.x[i], pl.x[j]] = [pl.x[j], pl.x[i]]; sv(); drawSel(); };
+      sel.append(h('div', { class: 'hpi' }, h('div', { class: 'row' }, pic(e.id, 'sm'), h('div', { class: 'grow', onclick: () => hpExModal(e.id) }, h('div', { class: 'nm' }, (i + 1) + '. ' + c.n), h('div', { class: 'small mut' }, DOMS[EX.find(x => x.id === e.id).dom])),
+        h('button', { class: 'ib', 'aria-label': 'Subir', onclick: () => mv(-1) }, '↑'), h('button', { class: 'ib', 'aria-label': 'Bajar', onclick: () => mv(1) }, '↓'), h('button', { class: 'ib', 'aria-label': 'Quitar', onclick: () => { pl.x.splice(i, 1); sv(); drawSel(); drawCat(); } }, '✕')),
+        h('label', { class: 'fld' }, h('span', { class: 'lbl' }, 'Cuánto'), dose), note)); });
+  };
+  const add = ids => { ids.forEach(id => { if (CASA[id] && !pl.x.some(x => x.id === id)) pl.x.push({ id, d: '', o: '' }); }); sv(); drawSel(); drawCat(); };
+  const useSet = async (ids, label) => {
+    if (pl.x.length) { const r = await modal(label, h('p', { class: 'mt0' }, '¿Reemplazar los ejercicios actuales o agregarlos?'), [{ l: 'Cancelar', v: null }, { l: 'Agregar', v: 'a' }, { l: 'Reemplazar', c: 'pr', v: 'r' }]); if (!r) return; if (r === 'r') pl.x = []; }
+    add(ids); toast(label + ': ' + ids.length + ' ejercicios'); window.scrollTo({ top: sel.offsetTop - 70, behavior: 'smooth' });
+  };
+  /* plantillas y sugerencias */
+  const own = CFG.casaPl || [];
+  const tp = h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Plantillas por objetivo'),
+    h('div', { class: 'chips wrap' }, CASA_PL.map(t => h('button', { class: 'chip', onclick: () => useSet(t.x, t.n) }, t.n))),
+    own.length ? h('div', null, h('div', { class: 'lbl mt12' }, 'Mis plantillas'), h('div', { class: 'chips wrap' }, own.map((t, i) => h('button', { class: 'chip', onclick: () => { useSet(t.x.map(e => e.id), t.n).then(() => { t.x.forEach(e => { const y = pl.x.find(z => z.id === e.id); if (y && !y.d) { y.d = e.d || ''; y.o = e.o || ''; } }); Object.assign(pl, { fr: t.fr || pl.fr, du: t.du || pl.du, in: t.in || pl.in, no: t.no || pl.no }); sv(); drawSel(); }); },
+      oncontextmenu: async ev => { ev.preventDefault(); if (await ask('Borrar plantilla', '¿Borrar "' + t.n + '"?', 'Borrar', true)) { own.splice(i, 1); CFG.casaPl = own; saveCfg(); render(); } } }, '★ ' + t.n))), h('div', { class: 'small mut mt6' }, 'Mantén presionada una plantilla para borrarla.')) : null);
+  const sp = { pat: '', lv: 4 };
+  const ps = h('select', null, h('option', { value: '' }, 'Elige patología…'), PATS.filter(x => x.id !== 'otra').map(x => h('option', { value: x.id }, x.n))); ps.onchange = () => { sp.pat = ps.value; };
+  tp.append(h('div', { class: 'lbl mt12' }, 'Sugerir según patología y nivel'), ps, h('div', { class: 'mt6' }), chips([1, 2, 3, 4, 5].map(i => [i, NIVELES[i]]), v => sp.lv === v, v => { sp.lv = v; }, 'scroll'),
+    h('button', { class: 'btn sm', onclick: () => { if (!sp.pat) { toast('Elige una patología'); return; } const ids = hpSuggest(sp.pat, sp.lv, 6); if (!ids.length) { toast('Sin sugerencias para ese nivel'); return; } useSet(ids, 'Sugerencia'); } }, 'Sugerir 6 ejercicios'),
+    h('div', { class: 'small mut mt6' }, 'Revisa siempre que cada ejercicio sea seguro para hacerlo solo o con su cuidador.'));
+  m.append(tp);
+  /* catálogo */
+  const cat = h('div', { class: 'card flush' });
+  const si = h('input', { class: 'search', type: 'search', placeholder: 'Buscar ejercicio (ej.: escalón, mano, mareo)', value: HQ.q });
+  const doms = [...new Set(Object.keys(CASA).map(id => EX.find(x => x.id === id).dom))];
+  const ds = h('select', null, h('option', { value: '' }, 'Todos los tipos'), doms.map(k => h('option', { value: k }, DOMS[k]))); ds.value = HQ.dom;
+  m.append(h('div', { class: 'lbl mt12' }, 'Catálogo para la casa (' + Object.keys(CASA).length + ')'), si, h('div', { class: 'mt6' }), ds, h('div', { class: 'mt6' }), cat);
+  const drawCat = () => {
+    cat.innerHTML = ''; const q = HQ.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const rows = Object.values(CASA).filter(c => { const e = EX.find(x => x.id === c.id); return (!HQ.dom || e.dom === HQ.dom) && (!q || (c.n + ' ' + c.p.join(' ') + ' ' + e.n + ' ' + (c.mat || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)); });
+    if (!rows.length) cat.append(h('div', { class: 'empty' }, 'Sin resultados.'));
+    rows.forEach(c => { const on = pl.x.some(x => x.id === c.id);
+      cat.append(h('div', { class: 'pi' + (on ? ' sel' : '') }, pic(c.id, 'sm'), h('div', { class: 'grow', onclick: () => hpExModal(c.id) }, h('div', { class: 'nm' }, c.n), h('div', { class: 'mt' }, c.d)),
+        h('button', { class: 'btn sm' + (on ? ' pr' : ''), onclick: () => { if (on) pl.x = pl.x.filter(x => x.id !== c.id); else pl.x.push({ id: c.id, d: '', o: '' }); sv(); drawSel(); drawCat(); } }, on ? '✓' : '+'))); });
+  };
+  si.oninput = () => { HQ.q = si.value; drawCat(); }; ds.onchange = () => { HQ.dom = ds.value; drawCat(); };
+  /* indicaciones */
+  const pick = (k, opts, lab) => { const other = h('input', { value: opts.includes(pl[k]) ? '' : pl[k], placeholder: 'Otro (escribe)' }); other.oninput = () => { pl[k] = other.value; sv(); cg.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); };
+    const cg = chips(opts, v => pl[k] === v, v => { pl[k] = v; other.value = ''; sv(); }, 'wrap'); return h('div', null, h('div', { class: 'lbl mt12' }, lab), cg, other); };
+  const noT = h('textarea', { rows: 3, placeholder: 'Indicación general (opcional). Ej.: Haga los ejercicios después de tomar sus medicamentos.' }, pl.no || ''); noT.oninput = () => { pl.no = noT.value; sv(); };
+  m.append(h('div', { class: 'card mt12' }, h('div', { class: 'ct' }, 'Indicaciones'), pick('fr', CASA_FREC, 'Frecuencia'), pick('du', CASA_DUR, 'Duración'), pick('in', CASA_INT, 'Intensidad'),
+    h('div', { class: 'lbl mt12' }, 'Nota general'), noT,
+    h('label', { class: 'row mt12' }, inp(pl, 'vr', { type: 'checkbox' }, sv), 'Incluir "más fácil" y "más difícil" en cada ejercicio'),
+    h('div', { class: 'grid2 mt6' }, field('Profesional', inp(pl, 'pr', { placeholder: 'Klgo. Nombre' }, sv)), field('Centro', inp(pl, 'ce', { placeholder: 'Opcional' }, sv)))));
+  /* entregar */
+  m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Entregar al paciente'),
+    h('div', { class: 'grid2' }, h('button', { class: 'btn pr', onclick: () => hpQR(pl) }, '▦ Mostrar QR'), h('button', { class: 'btn pr', onclick: () => hpPdf(pl) }, '📄 PDF para imprimir')),
+    h('div', { class: 'row mt6' }, h('button', { class: 'btn sm', onclick: () => { const t = NKP.planText(pl); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Texto copiado'), () => modal('Texto', h('textarea', { rows: 14, class: 'full' }, t), [{ l: 'Cerrar', v: true }])); } }, 'Copiar texto'),
+      h('button', { class: 'btn sm', onclick: async () => { if (!pl.x.length) { toast('Plan vacío'); return; } const o = { n: '' }; const r = await modal('Guardar plantilla', field('Nombre de la plantilla', inp(o, 'n', { placeholder: 'Ej.: Parkinson leve' })), [{ l: 'Cancelar', v: null }, { l: 'Guardar', c: 'pr', v: true }]); if (!r || !o.n.trim()) return; CFG.casaPl = (CFG.casaPl || []).concat([{ n: o.n.trim(), x: pl.x.map(e => ({ id: e.id, d: e.d, o: e.o })), fr: pl.fr, du: pl.du, in: pl.in, no: pl.no }]); saveCfg(); toast('Plantilla guardada'); render(); } }, 'Guardar como plantilla'),
+      h('button', { class: 'btn sm', onclick: async () => { if (await ask('Nuevo plan', 'Se borrará el borrador actual.', 'Nuevo')) { HP = hpNew(); hpSave(); render(); } } }, 'Nuevo plan')),
+    h('div', { class: 'small mut mt6' }, 'El QR abre una página con sus ejercicios, dibujos y un registro diario. Funciona sin cuenta, sin correo y sin guardar datos en internet.')));
+  const H = lsGet(HH_K, []);
+  if (H.length) m.append(h('div', { class: 'card flush' }, h('div', { class: 'ct', style: 'padding:12px 14px 0' }, 'Planes recientes'), H.map(x => h('div', { class: 'pi', onclick: async () => { if (pl.x.length && !(await ask('Abrir plan', 'Se reemplazará el borrador actual.', 'Abrir'))) return; HP = Object.assign(hpNew(), x.pl); hpSave(); render(); window.scrollTo(0, 0); } },
+    h('div', { class: 'grow' }, h('div', { class: 'nm' }, x.n || 'Sin nombre'), h('div', { class: 'mt' }, x.c + ' ejercicios · ' + new Date(x.ts).toLocaleDateString('es-CL'))), h('span', { class: 'tag mu' }, 'Abrir')))));
+  drawSel(); drawCat();
+}
