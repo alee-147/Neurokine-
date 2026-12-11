@@ -3,8 +3,8 @@
 let HP = null; const HP_K = 'nk_casa_draft', HH_K = 'nk_casa_hist';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, sg: true, es: ['d'], x: [] }, o || {});
-function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); if (!Array.isArray(HP.es)) HP.es = ['d']; if (HP.sg == null) HP.sg = true; return HP; }
+const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, sg: true, es: ['d'], ez: {}, cm: [], cmm: 's', cq: {}, lp: '180/110', sp: '88', x: [] }, o || {});
+function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); if (!Array.isArray(HP.es)) HP.es = ['d']; if (HP.sg == null) HP.sg = true; if (!HP.ez) HP.ez = {}; if (!Array.isArray(HP.cm)) HP.cm = []; if (!HP.lp) HP.lp = '180/110'; if (!HP.sp) HP.sp = '88'; if (!HP.cmm) HP.cmm = 's'; if (!HP.cq) HP.cq = {}; return HP; }
 const hpSave = () => lsSet(HP_K, HP);
 function openHomePlan(ids, name, p) {
   HP = hpNew({ n: name || '', x: [...new Set(ids)].filter(id => CASA[id]).map(id => ({ id, d: '', o: '' })), pid: p ? p.id : '' }); hpSave(); go('casa');
@@ -79,7 +79,7 @@ function hpSuggest(patId, lv, n) {
   const out = [], per = {}; for (const x of sc) { if ((per[x.dom] || 0) >= 2) continue; out.push(x.id); per[x.dom] = (per[x.dom] || 0) + 1; if (out.length >= n) break; }
   return out;
 }
-let HQ = { q: '', dom: '' };
+let HQ = { q: '', dom: '', lv: -1 };
 function vCasa(app) {
   const pl = hpGet();
   app.append(topbar('Plan para la casa', 'Ejercicios con dibujos, en PDF o con QR', ''));
@@ -124,13 +124,16 @@ function vCasa(app) {
   const si = h('input', { class: 'search', type: 'search', placeholder: 'Buscar ejercicio (ej.: escalón, mano, mareo)', value: HQ.q });
   const doms = [...new Set(Object.keys(CASA).map(id => EX.find(x => x.id === id).dom))];
   const ds = h('select', null, h('option', { value: '' }, 'Todos los tipos'), doms.map(k => h('option', { value: k }, DOMS[k]))); ds.value = HQ.dom;
-  m.append(h('div', { class: 'lbl mt12' }, 'Catálogo para la casa (' + Object.keys(CASA).length + ')'), si, h('div', { class: 'mt6' }), ds, h('div', { class: 'mt6' }), cat);
+  const lvc = h('div', { class: 'mt6' });
+  const drawLv = () => { lvc.innerHTML = ''; lvc.append(chips([[-1, 'Todos los niveles']].concat(NIVELES.map((n, i) => [i, n])), v => HQ.lv === v, v => { HQ.lv = v; drawLv(); drawCat(); }, 'scroll')); };
+  drawLv();
+  m.append(h('div', { class: 'lbl mt12' }, 'Catálogo para la casa (' + Object.keys(CASA).length + ')'), si, h('div', { class: 'mt6' }), ds, lvc, cat);
   const drawCat = () => {
     cat.innerHTML = ''; const q = HQ.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    const rows = Object.values(CASA).filter(c => { const e = EX.find(x => x.id === c.id); return (!HQ.dom || e.dom === HQ.dom) && (!q || (c.n + ' ' + c.p.join(' ') + ' ' + e.n + ' ' + (c.mat || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)); });
+    const rows = Object.values(CASA).filter(c => { const e = EX.find(x => x.id === c.id); return (!HQ.dom || e.dom === HQ.dom) && (HQ.lv < 0 || (HQ.lv >= e.lv[0] && HQ.lv <= e.lv[1])) && (!q || (c.n + ' ' + c.p.join(' ') + ' ' + e.n + ' ' + (c.mat || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)); });
     if (!rows.length) cat.append(h('div', { class: 'empty' }, 'Sin resultados.'));
     rows.forEach(c => { const on = pl.x.some(x => x.id === c.id);
-      cat.append(h('div', { class: 'pi' + (on ? ' sel' : '') }, pic(c.id, 'sm'), h('div', { class: 'grow', onclick: () => hpExModal(c.id) }, h('div', { class: 'nm' }, c.n), h('div', { class: 'mt' }, c.d)),
+      cat.append(h('div', { class: 'pi' + (on ? ' sel' : '') }, pic(c.id, 'sm'), h('div', { class: 'grow', onclick: () => hpExModal(c.id) }, h('div', { class: 'nm' }, c.n), h('div', { class: 'mt' }, c.d + ' · ' + lvTxt(c.id))),
         h('button', { class: 'btn sm' + (on ? ' pr' : ''), onclick: () => { if (on) pl.x = pl.x.filter(x => x.id !== c.id); else pl.x.push({ id: c.id, d: '', o: '' }); sv(); drawSel(); drawCat(); } }, on ? '✓' : '+'))); });
   };
   si.oninput = () => { HQ.q = si.value; drawCat(); }; ds.onchange = () => { HQ.dom = ds.value; drawCat(); };
@@ -143,12 +146,46 @@ function vCasa(app) {
     h('label', { class: 'row mt12' }, inp(pl, 'vr', { type: 'checkbox' }, sv), 'Incluir "más fácil" y "más difícil" en cada ejercicio'),
     h('div', { class: 'grid2 mt6' }, field('Profesional', inp(pl, 'pr', { placeholder: 'Klgo. Nombre' }, sv)), field('Centro', inp(pl, 'ce', { placeholder: 'Opcional' }, sv)))));
   /* seguridad y automonitoreo */
+  const ZDEF = { d: [0, 3], b: [12, 14], c: [3, 4], m: [1, 4], f: [0, 4] };
+  const zbox = h('div', { class: 'zbox' });
+  const drawZones = () => { zbox.innerHTML = ''; const ks = pl.es.filter(k => ESC[k] && ESC[k].min != null); if (!ks.length) return;
+    zbox.append(h('div', { class: 'lbl mt12' }, 'Zona de trabajo de cada escala (se marca encerrada en el PDF y en la página del QR)'));
+    ks.forEach(k => { const E = ESC[k]; const z = pl.ez[k]; const nums = []; for (let v = E.min; v <= E.max; v++) nums.push(v);
+      const mk = (val, i) => { const sl = h('select', null, i === 0 ? h('option', { value: '' }, 'Sin zona') : null, nums.map(v => h('option', { value: v }, String(v)))); sl.value = val == null ? '' : String(val); return sl; };
+      const a = mk(z ? z[0] : null, 0), b2 = mk(z ? z[1] : (ZDEF[k] || [E.min, E.max])[1], 1);
+      const upd = () => { if (a.value === '') { delete pl.ez[k]; b2.disabled = true; } else { let x = +a.value, y = +b2.value; if (y < x) { y = x; b2.value = x; } pl.ez[k] = [x, y]; b2.disabled = false; } sv(); prev(); };
+      const pv = h('div', { class: 'escrow' }); const prev = () => { pv.innerHTML = ''; const zz = pl.ez[k]; nums.forEach(v => { const c = escCol(v, E.min, E.max); pv.append(h('span', { class: zz && v >= zz[0] && v <= zz[1] ? 'zon' : 'zoff', style: `background:rgb(${c.join(',')})` }, String(v))); }); };
+      a.onchange = upd; b2.onchange = upd; b2.disabled = !z;
+      zbox.append(h('div', { class: 'zrow' }, h('div', { class: 'small' }, h('b', null, EL[k])), h('div', { class: 'row' }, h('span', { class: 'small' }, 'Desde'), a, h('span', { class: 'small' }, 'hasta'), b2,
+        !z ? h('button', { class: 'btn sm', onclick: () => { pl.ez[k] = (ZDEF[k] || [E.min, E.max]).slice(); sv(); drawZones(); } }, 'Usar habitual (' + (ZDEF[k] || []).join('–') + ')') : null), pv)); prev(); }); };
+  /* comorbilidades */
+  const cmb = h('div');
+  const drawCom = () => { cmb.innerHTML = '';
+    if (!pl.cm.length) return;
+    cmb.append(h('div', { class: 'lbl mt12' }, 'Tipo de consejos'), chips([['s', 'Sencillos: por signos y síntomas'], ['m', 'Con mediciones (glucómetro, presión, oxímetro)']], v => pl.cmm === v, v => { if (pl.cmm !== v) { pl.cmm = v; pl.cq = {}; sv(); drawCom(); } }, 'wrap'),
+      h('div', { class: 'small mut' }, pl.cmm === 'm' ? 'Incluye cifras de glicemia, presión o saturación: úsalo solo si el paciente tiene cómo medirse y sabe hacerlo.' : 'Consejos genéricos para reconocer cuándo detenerse, sin necesidad de medir nada.'));
+    const md = pl.cmm === 'm' ? 'm' : 's';
+    pl.cm.forEach(k => { const C = CASA_COM[k]; const tot = ['t', 'r'].reduce((x, g) => x + (md === 'm' ? C[g] : C[g + 's']).length, 0), qx = ['t', 'r'].reduce((x, g) => x + (pl.cq[k + '.' + g + md] || []).length, 0);
+      const sm = h('summary', { class: 'small' }, h('b', null, C.n), ' · ' + (tot - qx) + ' de ' + tot + ' consejos (toca para elegir)'); const box = h('details', { class: 'comsel' }, sm);
+      [['t', 'Cuide'], ['r', 'Deténgase o consulte si']].forEach(([g, lab]) => { const arr = md === 'm' ? C[g] : C[g + 's']; const key = k + '.' + g + md; const ex = pl.cq[key] || [];
+        box.append(h('div', { class: 'small mt6' }, h('b', null, lab + ':')));
+        arr.forEach((txt, i) => { const cb = h('input', { type: 'checkbox' }); cb.checked = !ex.includes(i); cb.onchange = () => { const cur = new Set(pl.cq[key] || []); cb.checked ? cur.delete(i) : cur.add(i); pl.cq[key] = [...cur].sort((x, y) => x - y); sv(); const q2 = ['t', 'r'].reduce((x, g) => x + (pl.cq[k + '.' + g + md] || []).length, 0); sm.lastChild.textContent = ' · ' + (tot - q2) + ' de ' + tot + ' consejos (toca para elegir)'; };
+          box.append(h('label', { class: 'row small comit' }, cb, comTxt(txt, pl))); }); });
+      cmb.append(box); });
+    if (pl.cmm === 'm' && pl.cm.includes('hta')) cmb.append(field('Presión en reposo sobre la cual no debe hacer ejercicio', inp(pl, 'lp', { placeholder: '180/110' }, sv), 'ACSM indica no hacer ejercicio con presión en reposo sobre 220/105; muchos programas de rehabilitación usan un límite más conservador. Ajústalo a lo indicado por el médico.'));
+    if (pl.cmm === 'm' && pl.cm.includes('epoc')) cmb.append(field('Saturación mínima (%) para detenerse', inp(pl, 'sp', { placeholder: '88', inputmode: 'numeric' }, sv)));
+    if (pl.cm.includes('op')) { const ev = pl.x.filter(e => CASA_COM.op.ev.includes(e.id)).map(e => CASA[e.id].n); if (ev.length) cmb.append(h('div', { class: 'alert' }, 'Con osteoporosis, revisa estos ejercicios del plan (flexión o giro de columna): ' + ev.join(', ') + '.')); } };
+  m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Comorbilidades del paciente'), h('div', { class: 'small mut' }, 'Agrega al PDF y a la página del QR consejos breves y señales de alarma para hacer ejercicio con estas condiciones.'),
+    chips(CASA_COM_ORD.map(k => [k, CASA_COM[k].n]), k => pl.cm.includes(k), k => { pl.cm = pl.cm.includes(k) ? pl.cm.filter(x => x !== k) : CASA_COM_ORD.filter(x => x === k || pl.cm.includes(x)); sv(); drawCom(); }, 'wrap'), cmb,
+    h('button', { class: 'btn sm mt6', onclick: () => comPreview(pl) }, 'Ver los consejos')));
+  drawCom();
   const EL = { d: 'Dolor 0–10', b: 'Borg 6–20', c: 'Borg modificada 0–10', m: 'Mareo 0–10', f: 'Cansancio 0–10', h: 'Prueba del habla', r: 'Registro diario' };
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Seguridad y automonitoreo'),
     h('label', { class: 'row' }, inp(pl, 'sg', { type: 'checkbox' }, sv), 'Incluir guía de seguridad: cuándo no hacerlos, qué es normal y semáforo'),
     h('div', { class: 'small mut mt6' }, 'Siempre se incluye el recuadro "Cuándo detenerse" con las señales de alarma y el 131.'),
     h('div', { class: 'lbl mt12' }, 'Escalas para que el paciente se automonitoree (en el PDF y en la página del QR)'),
-    chips(ESC_ORD.map(k => [k, EL[k]]), k => pl.es.includes(k), k => { pl.es = pl.es.includes(k) ? pl.es.filter(x => x !== k) : ESC_ORD.filter(x => x === k || pl.es.includes(x)); sv(); }, 'wrap'),
+    chips(ESC_ORD.map(k => [k, EL[k]]), k => pl.es.includes(k), k => { pl.es = pl.es.includes(k) ? pl.es.filter(x => x !== k) : ESC_ORD.filter(x => x === k || pl.es.includes(x)); sv(); drawZones(); }, 'wrap'),
+    zbox,
     h('button', { class: 'btn sm mt6', onclick: () => escPreview() }, 'Ver cómo se explican'),
     h('div', { class: 'small mut mt6' }, 'Las escalas de Borg se presentan con descripciones simples redactadas para pacientes, no con las anclas verbales oficiales (protegidas por derechos de autor). Si tu centro tiene la versión oficial con licencia, puedes entregarla impresa junto al plan.')));
   /* entregar */
@@ -161,7 +198,7 @@ function vCasa(app) {
   const H = lsGet(HH_K, []);
   if (H.length) m.append(h('div', { class: 'card flush' }, h('div', { class: 'ct', style: 'padding:12px 14px 0' }, 'Planes recientes'), H.map(x => h('div', { class: 'pi', onclick: async () => { if (pl.x.length && !(await ask('Abrir plan', 'Se reemplazará el borrador actual.', 'Abrir'))) return; HP = Object.assign(hpNew(), x.pl); hpSave(); render(); window.scrollTo(0, 0); } },
     h('div', { class: 'grow' }, h('div', { class: 'nm' }, x.n || 'Sin nombre'), h('div', { class: 'mt' }, x.c + ' ejercicios · ' + new Date(x.ts).toLocaleDateString('es-CL'))), h('span', { class: 'tag mu' }, 'Abrir')))));
-  drawSel(); drawCat();
+  drawSel(); drawCat(); drawZones();
 }
 
 function escPreview() {
@@ -172,4 +209,12 @@ function escPreview() {
       E.hab ? h('ul', { class: 'small' }, E.z.map(z => h('li', null, h('b', null, z[1] + ': '), z[2]))) : null,
       E.meta ? h('div', { class: 'small mt6' }, h('b', null, E.meta)) : null); }));
   return modal('Escalas para el paciente', body, [{ l: 'Cerrar', v: true }], 'tall');
+}
+
+function lvTxt(id) { const e = EX.find(x => x.id === id); if (!e) return ''; const a = NIVELES[e.lv[0]], b = NIVELES[e.lv[1]]; return e.lv[0] === e.lv[1] ? a : a + ' a ' + b.toLowerCase(); }
+
+function comPreview(pl) {
+  return modal('Consejos por comorbilidad (' + (pl.cmm === 'm' ? 'con mediciones' : 'sencillos') + ')', h('div', null, CASA_COM_ORD.map(k => { const C = CASA_COM[k];
+    const I = comItems(Object.assign({}, pl, { cq: pl.cm.includes(k) ? pl.cq : {} }), k); return h('div', { class: 'card' }, h('div', { class: 'ct' }, C.n + (pl.cm.includes(k) ? ' ✓' : '')), h('div', { class: 'small' }, h('b', null, 'Cuide:')), h('ul', { class: 'small' }, I.t.map(x => h('li', null, x))), h('div', { class: 'alert' }, h('b', null, 'Deténgase o consulte si:'), h('ul', { class: 'small' }, I.r.map(x => h('li', null, x))))); }),
+    h('div', { class: 'small mut' }, 'Fuentes: Mayo Clinic (diabetes y ejercicio; estatinas), ACSM (hipertensión y EPOC), planes de acción de insuficiencia cardíaca (Alberta Health Services, HSE) y consensos de ejercicio en osteoporosis.')), [{ l: 'Cerrar', v: true }], 'tall');
 }

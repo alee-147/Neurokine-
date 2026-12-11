@@ -359,8 +359,12 @@ function testModal(p, t, opt) {
   const PR = PROTO[t];
   if (PR) body.append(h('details', { class: 'proto', open: !p || CFG.protoOpen ? true : null }, h('summary', null, 'Cómo se realiza'),
     PR.mat ? h('div', { class: 'small' }, h('b', null, 'Material: '), PR.mat) : null,
+    PR.pos ? h('div', { class: 'small mt6' }, h('b', null, 'Posición inicial: '), PR.pos) : null,
+    PR.ins ? h('div', { class: 'small mt6 pins' }, h('b', null, 'Instrucción al paciente: '), '"' + PR.ins + '"') : null,
     h('ol', { class: 'small' }, PR.pasos.map(x => h('li', null, x))),
     PR.punt ? h('div', { class: 'small' }, h('b', null, 'Puntuación: '), PR.punt) : null,
+    PR.crit && PR.crit.length ? h('div', { class: 'small mt6' }, h('b', null, 'Criterios de puntaje'), h('ul', { class: 'pcrit' }, PR.crit.map(x => h('li', null, x)))) : null,
+    PR.int && PR.int.length ? h('div', { class: 'small mt6' }, h('b', null, 'Interpretación'), h('ul', { class: 'pcrit' }, PR.int.map(x => h('li', null, x)))) : null,
     PR.ojo && PR.ojo.length ? h('div', { class: 'ojo' }, PR.ojo.map(x => h('div', null, '• ' + x))) : null));
   const res = h('div', { class: 'resbox' });
   const show = () => { const v = compute(); res.innerHTML = ''; if (v == null) return; const it = T.interp ? (() => { try { return T.interp(v, m.det, { pat }); } catch (e) { return null; } })() : null; res.append(h('b', null, fmtVal(t, Object.assign({}, m, { v })))); if (it) res.append(h('div', { class: it[1] }, it[0])); };
@@ -385,7 +389,7 @@ function testModal(p, t, opt) {
     case 'items': {
       m.det.items = T.items.map(() => null);
       if (T.sm && T.od) body.append(h('div', { class: 'hint' }, Object.entries(T.od).map(([k, v]) => k + ' ' + v).join(' · ')));
-      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = !dsc && PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, String(v).replace('.', ',') + ' · ' + dsc[k]]) : T.od && !T.sm ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc ? (dsc.every(d => String(d).length <= 14) ? '' : 'col opt') : (T.od && !T.sm) ? 'col opt' : 'sm'))); });
+      T.items.forEach(([l, max, opts, dsc], i) => { const o = opts || Array.from({ length: max + 1 }, (_, k) => k); const ih = PR && PR.ih && PR.ih[i]; const lab = dsc ? o.map((v, k) => [v, String(v).replace('.', ',') + ' · ' + dsc[k]]) : T.od && !T.sm ? o.map(v => [v, v + ' · ' + T.od[v]]) : o; body.append(h('div', { class: 'item' }, h('div', { class: 'il' }, (i + 1) + '. ' + l), ih ? h('div', { class: 'ih' }, ih) : null, chips(lab, v => m.det.items[i] === v, v => { m.det.items[i] = v; show(); }, dsc ? (dsc.every(d => String(d).length <= 14) ? '' : 'col opt') : (T.od && !T.sm) ? 'col opt' : 'sm'))); });
       compute = () => { if (T.calc) return T.calc(m.det.items, m.det); const a = m.det.items.filter(x => x != null); if (!a.length) return null; const s = a.reduce((x, y) => x + y, 0); return T.mean ? Math.round(s / a.length * 10) / 10 : s; }; break;
     }
     case 'sara': {
@@ -810,7 +814,9 @@ function vCfg(app) {
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Respaldo'), h('div', { class: 'small mut mb8' }, 'Los datos quedan solo en este dispositivo. Exporta un respaldo seguido y guárdalo en un lugar protegido. ' + (CFG.lastBackup ? 'Último: ' + new Date(CFG.lastBackup).toLocaleString('es-CL') + '.' : '')),
     h('div', { class: 'row' }, h('button', { class: 'btn pr', onclick: () => exportBackup() }, 'Exportar respaldo'), h('button', { class: 'btn', onclick: importBackup }, 'Importar'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.13 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Actualizar la app'), h('div', { class: 'small mut mb8' }, 'Si subiste una versión nueva a GitHub y aquí abajo sigue la anterior, toca este botón. Tus pacientes y datos no se borran.'),
+    h('button', { class: 'btn full', onclick: async () => { toast('Buscando la versión nueva…'); try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('neurokine-')).map(k => caches.delete(k))); } catch (e) { } setTimeout(() => location.reload(), 600); } }, '⟳ Buscar actualización')));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.16 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];

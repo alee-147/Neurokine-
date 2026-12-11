@@ -15,9 +15,9 @@ const PICTG = (() => {
   const sitFig = (x, o) => { o = o || {}; return Hd(x + 1, 24) + B(`${x + 1},32`, `${x},60`) + B(`${x},60`, `${x + 18},61`, `${x + 18},90`, `${x + 24},90`) + (o.arm || B(`${x + 1},35`, `${x + 6},48`, `${x + 14},56`)); };
   const P = {
     walk: () => G() + walkFig() + Ar(74, 20, 92, 20),
-    backward: () => G() + walkFig(0, true) + Ar(26, 20, 8, 20),
+    backward: () => G() + walkFig(0, true) + Ar(70, 22, 92, 22) + `<text x="81" y="14" class="pt">atrás</text>`,
     side: () => G() + Hd(50, 13) + B('50,21', '50,50') + B('50,25', '40,40', '38,52') + B('50,25', '60,40', '62,52') + B('50,50', '40,70', '34,90', '28,90') + B('50,50', '58,70', '60,90', '66,90') + Ar(20, 30, 6, 30) + Ar(80, 30, 94, 30),
-    turn: () => G() + stand() + Arc(50, 52, 34, 200, 520 - 30),
+    turn: () => G() + stand() + B('50,26', '40,38', '36,50') + B('50,26', '60,38', '64,50') + `<path d="M28 60 Q16 48 26 34" class="pa"/>` + Ar(24, 38, 27, 32) + `<path d="M72 34 Q84 48 74 62" class="pa"/>` + Ar(76, 58, 73, 64) + `<ellipse cx="50" cy="91" rx="20" ry="4" class="pd"/>`,
     obstacle: () => G() + walkFig(-12) + `<polygon points="76,91 82,72 88,91" class="pc"/>` + Ln(74, 82, 90, 82),
     lines: () => G() + walkFig(-6) + [18, 34, 50, 66, 82].map(x => `<rect x="${x}" y="93" width="7" height="4" class="pc"/>`).join(''),
     metro: () => G() + walkFig(-8) + `<polygon points="80,8 90,8 93,34 77,34" class="pq"/>` + Ln(85, 30, 90, 12),
@@ -52,7 +52,7 @@ const PICTG = (() => {
     heelslide: () => G() + Hd(14, 82) + B('21,85', '50,86') + B('50,86', '64,70', '76,88') + B('50,86', '88,88') + Ar(84, 76, 70, 76),
     hipabd: () => G() + Pr('22,52', '22,92') + Pr('14,52', '30,52') + Hd(50, 12) + B('50,20', '50,48') + B('50,26', '36,40', '28,52') + B('50,26', '60,40', '62,50') + B('50,48', '48,70', '48,90', '42,90') + B('52,48', '66,64', '76,80') + `<path d="M48 84 Q62 88 74 80" class="pd"/>`,
     heelraise: () => G() + Ln(80, 40, 80, 92) + Hd(50, 8) + B('50,16', '50,44') + B('50,22', '64,34', '78,40') + B('50,44', '50,66', '50,84', '56,90') + B('50,44', '53,66', '54,84', '60,90') + Ar(30, 70, 30, 50),
-    kneeext: () => G() + chair(18) + sitFig(20, { arm: B('21,35', '24,48', '30,58') }).replace(B('20,60', '38,61', '38,90', '44,90'), '') + B('20,60', '38,61', '58,52', '64,50') + Arc(38, 62, 14, 70, 330),
+    kneeext: () => G() + chair(18) + sitFig(20, { arm: B('21,35', '24,48', '30,58') }).replace(B('20,60', '38,61', '38,90', '44,90'), '') + `<path d="M38 61 L38 88 L44 88" class="pd"/>` + B('20,60', '38,61', '62,61', '64,54') + Arc(38, 61, 16, 80, 352),
     bandrow: () => G() + chair(12) + sitFig(14, { arm: B('15,36', '24,44', '38,40') }) + `<line x1="38" y1="40" x2="90" y2="40" class="pd"/>` + Ln(90, 30, 90, 92) + Ar(60, 30, 44, 30),
     wallpush: () => G() + Ln(84, 8, 84, 92) + Hd(68, 24) + B('64,31', '42,62') + B('42,62', '34,90', '40,90') + B('42,62', '40,90') + B('63,34', '74,40', '83,40'),
     curl: () => G() + Hd(46, 13) + B('46,21', '46,50') + B('46,25', '48,42', '64,38') + `<rect x="62" y="32" width="5" height="12" class="pc"/>` + B('46,50', '45,70', '44,90', '50,90') + B('46,50', '48,70', '49,90', '55,90') + Arc(48, 42, 16, 30, -60),
@@ -80,19 +80,38 @@ const PICTG = (() => {
     trunkrot: () => G() + chair(26) + Hd(38, 22) + B('38,30', '37,60') + B('37,60', '56,61', '58,90') + B('38,34', '52,38', '60,34') + B('38,34', '26,38', '20,32') + Arc(38, 38, 20, 200, 340),
     neck: () => Hd(40, 34, 14) + B('40,48', '40,90') + B('40,56', '24,72') + B('40,56', '56,72') + Ln(76, 14, 76, 90) + `<rect x="72" y="14" width="8" height="76" class="pm"/>` + Ar(20, 16, 34, 16),
     tremor: () => `<path d="M24 92 L24 60 Q24 52 32 52 L50 52 Q58 52 58 60 L58 92 Z" class="pq"/>` + `<rect x="54" y="30" width="20" height="26" rx="3" class="pc"/>` + `<path d="M80 30 q4 4 0 8 q-4 4 0 8 M86 30 q4 4 0 8 q-4 4 0 8" class="pd"/>`,
-    edu: () => `<path d="M14 24 L50 30 L86 24 L86 84 L50 90 L14 84 Z" class="pq"/>` + Ln(50, 30, 50, 90) + `<path d="M22 40 L42 43 M22 52 L42 55 M22 64 L42 67 M58 43 L78 40 M58 55 L78 52 M58 67 L78 64" class="pp"/>`
+    edu: () => `<path d="M14 24 L50 30 L86 24 L86 84 L50 90 L14 84 Z" class="pq"/>` + Ln(50, 30, 50, 90) + `<path d="M22 40 L42 43 M22 52 L42 55 M22 64 L42 67 M58 43 L78 40 M58 55 L78 52 M58 67 L78 64" class="pp"/>`,
+    /* v1.14: dibujos nuevos y más específicos */
+    plankc: () => G() + `<rect x="62" y="50" width="34" height="6" rx="1.5" class="pq"/>` + Ln(66, 56, 66, 92) + Ln(92, 56, 92, 92) + Hd(63, 38) + B('61,45', '38,68') + B('38,68', '18,88', '12,90') + B('38,68', '21,89', '15,91') + B('60,47', '64,56', '80,54'),
+    dorsi: () => G() + chair(18) + Hd(21, 24) + B('21,32', '20,60') + B('20,60', '38,61', '38,88', '46,81') + B('21,35', '26,48', '34,56') + `<path d="M38 90 L46 90" class="pd"/>` + Ar(56, 90, 56, 74),
+    march: () => G() + `<rect x="70" y="50" width="26" height="6" rx="1.5" class="pq"/>` + Ln(74, 56, 74, 92) + Ln(92, 56, 92, 92) + Hd(46, 13) + B('46,21', '46,50') + B('46,50', '45,70', '45,90', '51,90') + B('46,50', '60,56', '58,74', '64,74') + B('46,26', '58,40', '72,50') + B('46,26', '40,38', '38,48') + Ar(66, 74, 66, 58),
+    hipext: () => G() + `<rect x="70" y="50" width="26" height="6" rx="1.5" class="pq"/>` + Ln(74, 56, 74, 92) + Ln(92, 56, 92, 92) + Hd(54, 13) + B('54,21', '53,50') + B('53,50', '54,70', '54,90', '60,90') + B('53,50', '42,68', '32,82', '28,86') + B('54,26', '64,40', '72,50') + Ar(30, 66, 16, 72),
+    hamcurl: () => G() + `<rect x="70" y="50" width="26" height="6" rx="1.5" class="pq"/>` + Ln(74, 56, 74, 92) + Ln(92, 56, 92, 92) + Hd(52, 13) + B('52,21', '51,50') + B('51,50', '52,70', '52,90', '58,90') + B('51,50', '50,70', '36,62', '34,57') + B('52,26', '62,40', '72,50') + Arc(48, 68, 12, 100, 200),
+    wallsit: () => G() + Ln(20, 6, 20, 92) + Hd(27, 30) + B('27,38', '26,62') + B('26,62', '48,63', '48,90', '55,90') + B('26,62', '45,64', '46,90', '52,91') + B('27,42', '38,50', '33,57') + Ar(70, 40, 70, 64),
+    lunge: () => G() + Hd(46, 20) + B('46,28', '45,55') + B('45,55', '64,63', '64,90', '71,90') + B('45,55', '34,74', '22,86', '17,89') + B('46,32', '53,44', '50,54') + Ar(82, 40, 82, 62),
+    ankpump: () => `<rect x="6" y="70" width="88" height="8" class="pq"/>` + Ln(8, 78, 8, 92) + Ln(92, 78, 92, 92) + Hd(16, 60) + B('23,62', '52,64') + B('52,64', '78,65', '83,57') + B('52,64', '78,67', '85,63') + B('26,63', '40,68') + Ar(92, 58, 92, 48) + Ar(92, 58, 92, 68),
+    slr: () => `<rect x="6" y="70" width="88" height="8" class="pq"/>` + Ln(8, 78, 8, 92) + Ln(92, 78, 92, 92) + Hd(16, 60) + B('23,62', '52,64') + B('52,64', '78,44', '83,38') + B('52,64', '66,52', '78,66') + B('26,63', '40,68') + Ar(90, 52, 90, 34),
+    bedabd: () => `<rect x="24" y="4" width="52" height="92" rx="4" class="pq"/>` + Hd(50, 16) + B('50,24', '50,54') + B('50,54', '46,74', '44,90') + B('50,54', '60,72', '67,88') + B('50,29', '40,40', '38,52') + B('50,29', '60,40', '62,52') + Ar(66, 92, 82, 84),
+    kneerock: () => `<rect x="6" y="70" width="88" height="8" class="pq"/>` + Ln(8, 78, 8, 92) + Ln(92, 78, 92, 92) + Hd(16, 60) + B('23,62', '52,64') + B('52,64', '66,46', '80,64') + B('52,64', '64,47', '78,65') + B('26,63', '40,68') + Arc(66, 46, 12, 200, 340),
+    squeeze: () => G() + Pr('28,62', '72,62') + Ln(31, 62, 31, 92) + Ln(69, 62, 69, 92) + Hd(50, 20) + B('50,28', '50,58') + B('50,58', '44,66', '44,90', '38,90') + B('50,58', '56,66', '56,90', '62,90') + B('50,32', '40,36', '38,52') + B('50,32', '60,36', '62,52') + `<circle cx="50" cy="68" r="5" class="pc"/>` + Ar(26, 74, 38, 70) + Ar(74, 74, 62, 70),
+    shrug: () => G() + Pr('28,64', '72,64') + Ln(31, 64, 31, 92) + Ln(69, 64, 69, 92) + Hd(50, 22) + B('50,30', '50,62') + B('50,62', '44,68', '44,90', '38,90') + B('50,62', '56,68', '56,90', '62,90') + B('50,33', '37,35', '34,50', '38,62') + B('50,33', '63,35', '66,50', '62,62') + Ar(28, 36, 28, 22) + Ar(72, 36, 72, 22),
+    kneel: () => G() + Hd(50, 28) + B('50,36', '50,62') + B('50,62', '64,64', '64,90', '70,90') + B('50,62', '46,90', '30,90') + B('50,40', '58,52', '62,60') + B('50,40', '42,52', '40,60'),
+    nordic: () => G() + walkFig() + Ln(60, 45, 67, 92) + Ln(39, 45, 31, 92) + Ar(76, 20, 94, 20),
+    sitreach: () => G() + chair(14) + Hd(34, 30) + B('31,37', '17,60') + B('17,60', '36,61', '38,90', '44,90') + B('31,40', '46,50', '60,54') + `<circle cx="66" cy="56" r="4" class="pc"/>` + Ar(50, 40, 64, 46),
+    sitheel: () => G() + chair(18) + Hd(21, 24) + B('21,32', '20,60') + B('20,60', '38,61', '40,84', '46,90') + B('21,35', '26,48', '34,56') + `<path d="M40 90 L46 90" class="pd"/>` + Ar(36, 92, 36, 80),
+    seatedkick: () => G() + chair(18) + Hd(21, 24) + B('21,32', '20,60') + B('20,60', '38,61', '38,90', '44,90') + B('20,60', '36,56', '50,62', '56,60') + B('21,35', '26,48', '34,56') + Ar(62, 70, 62, 54),
   };
   return P;
 })();
 const PICT_MAP = { aer1: 'bike', aer2: 'armcrank', aer3: 'walk', aer4: 'step', aer5: 'bike', aer6: 'sit', aer7: 'treadmill', aer8: 'wheelchair',
   mar1: 'walk', mar2: 'obstacle', mar3: 'obstacle', mar4: 'backward', mar5: 'side', mar6: 'obstacle', mar7: 'turn', mar8: 'metro', mar9: 'lines', mar10: 'walk', mar11: 'stairs', mar12: 'walk', mar13: 'parallel', mar14: 'carry', mar15: 'obstacle', mar16: 'treadmill', mar17: 'walk', mar18: 'step', mar19: 'step',
-  eq1: 'sit', eq2: 'ballsit', eq3: 'tandem', eq4: 'oneleg', eq5: 'weightshift', eq6: 'standreach', eq7: 'foam', eq8: 'weightshift', eq9: 'perturb', eq10: 'ball', eq11: 'pickup', eq12: 'floor', eq13: 'floor', eq14: 'taichi',
+  eq1: 'sit', eq2: 'ballsit', eq3: 'tandem', eq4: 'oneleg', eq5: 'weightshift', eq6: 'standreach', eq7: 'foam', eq8: 'weightshift', eq9: 'perturb', eq10: 'ball', eq11: 'pickup', eq12: 'floor', eq13: 'kneel', eq14: 'taichi',
   tr1: 'roll', tr2: 'supsit', tr3: 'sitstand', tr4: 'sitstand', tr5: 'transfer', tr6: 'sit', tr7: 'transfer', tr8: 'transfer',
-  fu1: 'squat', fu2: 'sitstand', fu3: 'sitstand', fu4: 'bridge', fu5: 'hipabd', fu6: 'heelraise', fu7: 'kneeext', fu8: 'kneeext', fu9: 'step', fu10: 'squat', fu11: 'bandrow', fu12: 'wallpush', fu13: 'curl', fu14: 'chairpush', fu15: 'bandrow', fu16: 'plank', fu17: 'trunkrot',
+  fu1: 'squat', fu2: 'sitstand', fu3: 'sitstand', fu4: 'bridge', fu5: 'hipabd', fu6: 'heelraise', fu7: 'dorsi', fu8: 'kneeext', fu9: 'step', fu10: 'squat', fu11: 'bandrow', fu12: 'wallpush', fu13: 'curl', fu14: 'chairpush', fu15: 'bandrow', fu16: 'plankc', fu17: 'trunkrot',
   ee1: 'table', ee2: 'table', ee3: 'table', ee4: 'table', ee5: 'fine', ee6: 'fine', ee7: 'fine', ee8: 'table', ee9: 'table', ee10: 'fine', ee11: 'weightbear', ee12: 'fine', ee13: 'weightbear', ee14: 'fine', ee15: 'fine', ee16: 'table', ee17: 'carry', ee18: 'table', ee19: 'mirror', ee20: 'imagery', ee21: 'write', ee22: 'shoulderaa', ee23: 'fine', ee24: 'fine', ee25: 'fine',
   co1: 'sit', co2: 'heelslide', co3: 'fine', co4: 'quad', co5: 'floor', co6: 'heelslide', co7: 'taichi', co8: 'exergame', co9: 'oneleg',
   pd1: 'armsup', pd2: 'weightshift', pd3: 'twist', pd4: 'step', pd5: 'armsup', pd6: 'lines', pd7: 'turn', pd8: 'supsit', pd9: 'boxing', pd10: 'dance',
   ve1: 'gaze', ve2: 'gaze', ve3: 'gaze', ve4: 'gaze', ve5: 'headwalk', ve6: 'foam', ve7: 'epley', ve8: 'epley',
   fa1: 'face', fa2: 'face', fa3: 'face', fa4: 'face', fa5: 'face', re1: 'breath', re2: 'breath', re3: 'breath', re4: 'breath',
-  mo1: 'calf', mo2: 'weightbear', mo3: 'trunkrot', mo4: 'shoulderaa', mo5: 'sit', mo6: 'ham', dt1: 'dual', dt2: 'dual', dt3: 'carry', dt4: 'dual', ot1: 'neck', ot2: 'tremor', ed1: 'edu' };
+  mo1: 'calf', mo2: 'weightbear', mo3: 'trunkrot', mo4: 'shoulderaa', mo5: 'sit', mo6: 'ham', dt1: 'dual', dt2: 'dual', dt3: 'carry', dt4: 'dual', ot1: 'neck', ot2: 'tremor', ed1: 'edu', bd1: 'ankpump', bd2: 'slr', bd3: 'bedabd', bd4: 'kneerock', bd5: 'bridge', sd1: 'seatedkick', sd2: 'squeeze', sd3: 'shrug', sd4: 'sitreach', sd5: 'sitheel', st1: 'march', st2: 'hipext', st3: 'hamcurl', st4: 'wallsit', hl1: 'lunge', hl2: 'nordic', hl3: 'walk' };
 function pictSVG(id, cls) { const k = PICT_MAP[id]; if (!k || !PICTG[k]) return ''; return `<svg viewBox="0 0 100 100" class="pict ${cls || ''}" aria-hidden="true">${PICTG[k]()}</svg>`; }
