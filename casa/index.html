@@ -46,6 +46,8 @@ table.reg{width:100%;border-collapse:collapse;font-size:.85em}table.reg th,table
 .pict .pb{fill:none;stroke:#4b2a86;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}.pict .ph{fill:#4b2a86}.pict .pp{fill:none;stroke:#8a84a6;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.pict .pa{fill:none;stroke:#0f766e;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.pict .pq{fill:#efe9f8;stroke:#8a84a6;stroke-width:2}.pict .pc{fill:#f59c3a;stroke:none}.pict .pd{fill:none;stroke:#0f766e;stroke-width:2;stroke-dasharray:4 3}.pict .pm{fill:#cfe3ff;stroke:#8a84a6;stroke-width:1.5}.pict .pt{font-size:9px;text-anchor:middle;fill:#4b2a86;font-weight:700}.pict .pn{font-size:18px;fill:#0f766e}.pict .pf{fill:#4b2a86}
 .pic svg{width:100%;height:100%;display:block}
 @media print{header{background:none;color:#000}.noprint,.btn,.today,.week{display:none!important}.card{break-inside:avoid;border-color:#ccc}body{background:#fff}}
+.edug{display:grid;grid-template-columns:1fr 1fr;gap:10px}.edug figure{margin:0}.edug svg{width:100%;height:auto;display:block}.edug figcaption{font-weight:700;font-size:1.02em;line-height:1.3;margin-top:4px}
+h2.sec{font-size:18px;margin:18px 4px 8px}
 </style>
 </head>
 <body>
@@ -53,6 +55,7 @@ table.reg{width:100%;border-collapse:collapse;font-size:.85em}table.reg th,table
 <main id="m"><div class="card">Cargando…</div></main>
 <script src="../data-pict.js"></script>
 <script src="../data-casa.js"></script>
+<script src="../data-edu.js"></script>
 <script src="../lib/inflate.js"></script>
 <script src="../plan-core.js"></script>
 <script>
@@ -110,6 +113,10 @@ function draw(keep) {
   if (es.includes('r') || nums.length) { const ds = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return dkey(d); }).filter(k => (LOG[k] || []).length || LSC[k]);
     if (ds.length) h += `<div class="card"><div class="ct">Mi registro</div><table class="reg"><tr><th>Día</th><th>Ejercicios</th>${nums.map(k => `<th>${esc(ESC[k].k)}</th>`).join('')}</tr>${ds.map(k => `<tr><td>${NKP.fmtF(k).replace(/\/\d{4}$/, '')}</td><td>${(LOG[k] || []).filter(id => xs.some(e => e.id === id)).length}/${xs.length}</td>${nums.map(e => `<td>${LSC[k] && LSC[k][e] != null ? LSC[k][e] : '–'}</td>`).join('')}</tr>`).join('')}</table><p class="small mut">Muestre este registro en su próximo control.</p></div>`;
     else if (es.includes('r')) h += `<div class="card"><div class="ct">Mi registro</div><p class="small mut">Aquí aparecerán los días en que marque ejercicios o anote cómo se siente. Muéstrelo en su próximo control.</p></div>`; }
+  if (PL.av && typeof CASA_AV !== 'undefined') h += `<div class="card"><div class="ct">Cómo avanzar por su cuenta</div><div class="okb rb"><b>Cuándo avanzar</b>${ul(CASA_AV.cu)}</div><b>Cómo avanzar</b>${ul(CASA_AV.co)}<div class="danger rb"><b>Cuándo volver atrás</b>${ul(CASA_AV.re)}</div></div>`;
+  (PL.ed || []).filter(k => typeof EDU !== 'undefined' && EDU[k]).forEach(k => { const S = EDU[k]; h += `<h2 class="sec">${esc(S.n)}</h2><div class="card"><div class="edug">${S.pnl.map(p => `<figure>${eduSVG(p.s)}<figcaption>${esc(p.c)}</figcaption></figure>`).join('')}</div>${S.r && S.r.length ? `<div class="danger rb">${ul(S.r)}</div>` : ''}</div>`; });
+  const KC = (PL.k || []).filter(k => typeof CASA_CUI !== 'undefined' && CASA_CUI[k]);
+  if (KC.length) { h += `<h2 class="sec">Para su cuidador o familiar</h2>`; KC.forEach(k => { const C = CASA_CUI[k]; h += `<div class="card"><div class="ct">${esc(C.n)}</div>${C.t.length ? ul(C.t) : ''}${C.r && C.r.length ? `<div class="danger rb">${C.t.length ? '<b>Atención:</b>' : ''}${ul(C.r)}</div>` : ''}</div>`; }); }
   h += `<div class="card noprint"><div class="ct">Guardar y ver mejor</div>
     <button class="btn full" id="bPdf">📄 Guardar mis ejercicios en PDF</button>
     <div class="row2"><button class="btn" id="bBig">${document.body.classList.contains('big') ? 'Letra normal' : 'Letra grande'}</button><button class="btn" id="bHome">Dejar en mi pantalla</button></div>
