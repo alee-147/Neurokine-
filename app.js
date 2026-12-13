@@ -224,6 +224,7 @@ function parse() {
   if (a[0] === 'guia') return { v: 'guia', id: a[1] };
   if (a[0] === 'ajustes') return { v: 'cfg' };
   if (a[0] === 'casa') return { v: 'casa' };
+  if (a[0] === 'centro') return { v: 'cen' };
   return { v: 'list' };
 }
 function go(hash, replace) { if (replace) { history.replaceState(null, '', '#' + hash); route(); } else location.hash = hash; }
@@ -231,8 +232,8 @@ function route() { flush(); stopTick(); R = parse(); render(); window.scrollTo(0
 window.addEventListener('hashchange', route);
 function render() {
   const app = $('#app'); app.innerHTML = '';
-  ({ list: vList, pac: vPac, ses: vSes, lib: vLib, guia: vGuia, cfg: vCfg, evs: vEvs, casa: vCasa })[R.v](app);
-  if (['list', 'lib', 'guia', 'cfg', 'evs', 'casa'].includes(R.v)) app.append(nav());
+  ({ list: vList, pac: vPac, ses: vSes, lib: vLib, guia: vGuia, cfg: vCfg, evs: vEvs, casa: vCasa, cen: vCen })[R.v](app);
+  if (['list', 'lib', 'guia', 'cfg', 'evs', 'casa', 'cen'].includes(R.v)) app.append(nav());
 }
 function tabCenter(tb) { requestAnimationFrame(() => { const on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }); }
 function topbar(title, sub, back, right) {
@@ -253,7 +254,7 @@ function vList(app) {
   const days = CFG.lastBackup ? (Date.now() - CFG.lastBackup) / 864e5 : Infinity;
   if (all.length && days > 7) m.append(h('div', { class: 'banner' }, h('span', { class: 'grow' }, CFG.lastBackup ? `Último respaldo hace ${Math.floor(days)} días.` : 'Aún no hay respaldo.', ' Los datos viven solo en este dispositivo.'), h('button', { class: 'btn sm', onclick: exportBackup }, 'Respaldar')));
   const q = h('input', { class: 'search', type: 'search', placeholder: 'Buscar paciente o patología', value: LQ });
-  const list = h('div', { class: 'card flush' }); m.append(h('button', { class: 'card hpcta', onclick: () => go('casa') }, h('span', { class: 'hpic' }, '🏠'), h('span', { class: 'grow' }, h('b', null, 'Plan para la casa'), h('span', { class: 'small mut' }, 'Arma ejercicios con dibujos y entrégalos en PDF o con QR, sin crear ficha')), '›'), q, list);
+  const list = h('div', { class: 'card flush' }); m.append(h('button', { class: 'card hpcta', onclick: () => go('casa') }, h('span', { class: 'hpic' }, '🏠'), h('span', { class: 'grow' }, h('b', null, 'Plan para la casa'), h('span', { class: 'small mut' }, 'Arma ejercicios con dibujos y entrégalos en PDF o con QR, sin crear ficha')), '›'), h('button', { class: 'card hpcta', onclick: () => go('centro') }, h('span', { class: 'hpic' }, '🏃'), h('span', { class: 'grow' }, h('b', null, 'Sesión en el centro'), h('span', { class: 'small mut' }, 'Rutinas de sesión con conteo y tiempo, sin crear ficha')), '›'), q, list);
   const draw = () => {
     list.innerHTML = ''; const s = LQ.toLowerCase();
     const rows = all.filter(p => !s || [p.d.nombre, patOf(p).n, p.d.dx].join(' ').toLowerCase().includes(s)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -365,7 +366,8 @@ function testModal(p, t, opt) {
     PR.punt ? h('div', { class: 'small' }, h('b', null, 'Puntuación: '), PR.punt) : null,
     PR.crit && PR.crit.length ? h('div', { class: 'small mt6' }, h('b', null, 'Criterios de puntaje'), h('ul', { class: 'pcrit' }, PR.crit.map(x => h('li', null, x)))) : null,
     PR.int && PR.int.length ? h('div', { class: 'small mt6' }, h('b', null, 'Interpretación'), h('ul', { class: 'pcrit' }, PR.int.map(x => h('li', null, x)))) : null,
-    PR.ojo && PR.ojo.length ? h('div', { class: 'ojo' }, PR.ojo.map(x => h('div', null, '• ' + x))) : null));
+    PR.ojo && PR.ojo.length ? h('div', { class: 'ojo' }, PR.ojo.map(x => h('div', null, '• ' + x))) : null,
+    typeof revBox === 'function' ? revBox('t:' + t) : null));
   const res = h('div', { class: 'resbox' });
   const show = () => { const v = compute(); res.innerHTML = ''; if (v == null) return; const it = T.interp ? (() => { try { return T.interp(v, m.det, { pat }); } catch (e) { return null; } })() : null; res.append(h('b', null, fmtVal(t, Object.assign({}, m, { v })))); if (it) res.append(h('div', { class: it[1] }, it[0])); };
   let compute = () => num(m.det.v);
@@ -612,7 +614,7 @@ function vLib(app) {
   const ds = h('select', null, h('option', { value: '' }, 'Todos los dominios'), Object.entries(DOMS).map(([k, v]) => h('option', { value: k }, v))); ds.value = LB.dom;
   const ps = h('select', null, h('option', { value: '' }, 'Todas las patologías'), PATS.map(x => h('option', { value: x.id }, x.n))); ps.value = LB.pat;
   const lvC = chips(NIVELES.map((l, i) => [i, l]), v => LB.lv === v, v => { LB.lv = LB.lv === v ? null : v; draw(); }, 'scroll');
-  const list = h('div', { class: 'card flush' }); m.append(h('button', { class: 'btn full mb8', onclick: () => go('casa') }, '🏠 Armar plan para la casa'), si, h('div', { class: 'grid2 mt6' }, ds, ps), h('div', { class: 'lbl mt12' }, 'Nivel del paciente'), lvC, list);
+  const list = h('div', { class: 'card flush' }); m.append(h('div', { class: 'grid2 mb8' }, h('button', { class: 'btn', onclick: () => go('casa') }, '🏠 Plan para la casa'), h('button', { class: 'btn', onclick: () => go('centro') }, '🏃 Sesión en el centro')), si, h('div', { class: 'grid2 mt6' }, ds, ps), h('div', { class: 'lbl mt12' }, 'Nivel del paciente'), lvC, list);
   const draw = () => {
     list.innerHTML = ''; const q = LB.q.toLowerCase(); const pt = LB.pat ? PAT[LB.pat] : null;
     const rows = EX.filter(e => (!LB.dom || e.dom === LB.dom) && (LB.lv == null || (LB.lv >= e.lv[0] && LB.lv <= e.lv[1])) && (!pt || !e.pat || e.pat.some(t => pt.tags.includes(t))) && (!q || (e.n + ' ' + e.desc + ' ' + (e.tip || '')).toLowerCase().includes(q)));
@@ -806,6 +808,7 @@ function gPatList(m) {
 /* ================= ajustes y respaldo ================= */
 function vCfg(app) {
   app.append(topbar('Ajustes')); const m = h('main'); app.append(m);
+  if (typeof revStats === 'function') { const rs = revStats(); m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Revisión clínica'), h('div', { class: 'small mut' }, 'Marca los tests y rutinas que ya revisaste y anota tus ajustes (cortes del centro, fuentes).'), h('div', { class: 'small mt6' }, `Tests ${rs.t[0]}/${rs.t[1]} · Rutinas para la casa ${rs.r[0]}/${rs.r[1]} · Sesiones en el centro ${rs.c[0]}/${rs.c[1]}`), h('button', { class: 'btn sm mt6', onclick: async () => { await revModal(); render(); } }, 'Ver pendientes'))); }
   m.append(h('div', { class: 'card' }, field('Tu nombre (aparece en el programa para la casa y en los informes)', inp(CFG, 'prof', { placeholder: 'Klgo. Nombre Apellido' }, saveCfg)),
     h('div', { class: 'grid2' }, field('RUT o registro SIS (informes)', inp(CFG, 'rut', { placeholder: 'Opcional' }, saveCfg)), field('Centro', inp(CFG, 'centro', { placeholder: 'Opcional' }, saveCfg))),
     field('Dirección pública de la app (para los QR)', inp(CFG, 'pubUrl', { placeholder: homeBase(), type: 'url' }, saveCfg), 'Tu enlace de GitHub Pages, por ejemplo https://usuario.github.io/neurokine/. Si lo dejas vacío se usa la dirección actual.'),
@@ -816,11 +819,11 @@ function vCfg(app) {
   m.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: loadDemo }, 'Cargar paciente de ejemplo'), h('button', { class: 'btn sm dn', onclick: async () => { if (await ask('Borrar todo', 'Se eliminarán todos los pacientes de este dispositivo.', 'Borrar', true)) { for (const id of P.keys()) await DB.del(id); P.clear(); go('', true); } } }, 'Borrar todo'))));
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Actualizar la app'), h('div', { class: 'small mut mb8' }, 'Si subiste una versión nueva a GitHub y aquí abajo sigue la anterior, toca este botón. Tus pacientes y datos no se borran.'),
     h('button', { class: 'btn full', onclick: async () => { toast('Buscando la versión nueva…'); try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('neurokine-')).map(k => caches.delete(k))); } catch (e) { } setTimeout(() => location.reload(), 600); } }, '⟳ Buscar actualización')));
-  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.16 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
+  m.append(h('div', { class: 'small mut center' }, `NeuroKine v1.19.3 · ${PATS.length - 1} patologías · ${Object.keys(TESTS).length} tests · ${EX.length} ejercicios`, h('br'), 'Herramienta de apoyo: no reemplaza el juicio clínico ni las guías originales.'));
 }
 async function exportBackup(list) {
   flush(); const pts = Array.isArray(list) ? list : [...P.values()];
-  const data = JSON.stringify({ app: 'neurokine', v: 1, at: new Date().toISOString(), patients: pts });
+  const data = JSON.stringify(Object.assign({ app: 'neurokine', v: 1, at: new Date().toISOString(), patients: pts }, Array.isArray(list) ? {} : { rut: (CFG.casaRut || []), cen: (CFG.cenRut || []), rev: (CFG.rev || {}) }));
   const name = 'neurokine-' + (Array.isArray(list) ? initials(pts[0].d.nombre) + '-' : 'respaldo-') + today() + '.json';
   const file = new File([data], name, { type: 'application/json' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ files: [file] }); } else throw 0; }
@@ -830,7 +833,7 @@ async function exportBackup(list) {
 }
 function importBackup() {
   const i = h('input', { type: 'file', accept: '.json,application/json' });
-  i.onchange = async () => { try { const j = JSON.parse(await i.files[0].text()); if (j.app !== 'neurokine') throw new Error('No es un respaldo de NeuroKine'); let n = 0; for (const p of j.patients) { const ex = P.get(p.id); if (!ex || (p.updatedAt || 0) > (ex.updatedAt || 0)) { P.set(p.id, p); await DB.put(p); n++; } } toast(n + ' pacientes importados'); render(); } catch (e) { modal('No se pudo importar', h('p', null, e.message), [{ l: 'OK', v: true }]); } };
+  i.onchange = async () => { try { const j = JSON.parse(await i.files[0].text()); if (j.app !== 'neurokine') throw new Error('No es un respaldo de NeuroKine'); if (Array.isArray(j.rut) && j.rut.length && typeof rutMerge === 'function') rutMerge(j.rut); if (Array.isArray(j.cen) && j.cen.length) { const own = CFG.cenRut || []; j.cen.forEach(r => { if (r && r.id && Array.isArray(r.b)) { const i = own.findIndex(x => x.id === r.id); i >= 0 ? own[i] = r : own.push(r); } }); CFG.cenRut = own; saveCfg(); } if (j.rev && typeof j.rev === 'object') { CFG.rev = Object.assign({}, j.rev, CFG.rev || {}); saveCfg(); } let n = 0; for (const p of j.patients) { const ex = P.get(p.id); if (!ex || (p.updatedAt || 0) > (ex.updatedAt || 0)) { P.set(p.id, p); await DB.put(p); n++; } } toast(n + ' pacientes importados'); render(); } catch (e) { modal('No se pudo importar', h('p', null, e.message), [{ l: 'OK', v: true }]); } };
   i.click();
 }
 async function loadDemo() {

@@ -281,3 +281,27 @@ Object.assign(CASA_COM.op, { ts: CASA_COM.op.t.slice(), rs: CASA_COM.op.r.slice(
 function comItems(pl, k) { const C = CASA_COM[k]; if (!C) return { t: [], r: [] }; const md = (pl && pl.cmm) === 'm' ? 'm' : 's'; const q = (pl && pl.cq) || {};
   const pick = (arr, key) => arr.filter((_, i) => !(q[k + '.' + key] || []).includes(i)).map(x => comTxt(x, pl));
   return md === 'm' ? { t: pick(C.t, 'tm'), r: pick(C.r, 'rm') } : { t: pick(C.ts, 'ts'), r: pick(C.rs, 'rs') }; }
+
+/* v1.18 · Cómo avanzar por su cuenta (para pacientes que siguen solos en la casa) */
+const CASA_AV = {
+  cu: ['Cuando durante una semana pueda hacer todo bien, sin dolor y quedando con energía, puede avanzar.'],
+  co: ['Cambie una sola cosa por vez y espere una semana antes del siguiente cambio.', 'Sume 2 repeticiones, o 10 segundos, o 5 minutos más de caminata.', 'Cuando un ejercicio le resulte fácil con varias repeticiones más que al principio, pruebe la versión "Más difícil" y vuelva a la cantidad del comienzo.'],
+  re: ['Si al día siguiente tiene dolor o un cansancio que no se pasa, vuelva a la cantidad anterior o a la versión "Más fácil".', 'Si se siente inseguro o con miedo a caerse, no avance: haga ese ejercicio con apoyo o acompañado.', 'Si se enfermó o se cayó, no avance y consulte.']
+};
+/* v1.18 · Material para el cuidador o familiar (trato de usted, lenguaje simple). r = alertas en rojo */
+const CASA_CUI = {
+  tr: { n: 'Ayudar a levantarse y a cambiarse de silla', t: ['Acerque la silla por el lado más fuerte de la persona y frene las ruedas.', 'Pídale que se deslice hasta el borde, con los pies apoyados y un poco hacia atrás.', 'Que se incline hacia adelante, con la nariz sobre las rodillas, antes de pararse.', 'Ayúdelo tomándolo de la cadera o de un cinturón. Nunca tire del brazo ni del cuello.', 'Cuenten "1, 2, 3" juntos y deje que la persona haga la mayor parte de la fuerza.', 'Para girar, dé pasos cortos. No gire su espalda.'] },
+  es: { n: 'Cuide su espalda al ayudar', t: ['Póngase cerca de la persona, con los pies separados.', 'Doble las rodillas, no la cintura.', 'Para girar, mueva los pies, no la espalda.', 'Si la persona pesa mucho o no colabora, no lo haga solo: pida ayuda.'] },
+  ma: { n: 'Acompañar a caminar', t: ['Póngase al lado más débil, un poco atrás.', 'Que use su bastón o andador como se lo indicaron, con zapatos cerrados.', 'Despeje el camino y prenda la luz.', 'No lo tire de la mano: deje que marque su ritmo.', 'Si se marea o se cansa mucho, ayúdelo a sentarse.'] },
+  ca: { n: 'Evitar caídas en la casa', t: ['Saque alfombras sueltas, cables y objetos del suelo.', 'Deje una luz encendida de noche en el camino al baño.', 'Ponga barras de apoyo y un piso antideslizante en el baño y la ducha.', 'Deje las cosas de uso diario a la altura de la mano.', 'Al levantarse de la cama, que primero se siente un momento.'] },
+  si: { n: 'Si se cae', t: ['Mantenga la calma y no lo levante de inmediato.', 'Pregúntele si le duele algo y si puede mover brazos y piernas.', 'Si está bien: ayúdelo a girar de lado, ponerse en cuatro apoyos y pararse apoyándose en una silla firme, de a poco.', 'Cuente la caída a su equipo de salud.'], r: ['Si se golpeó la cabeza, tiene un dolor fuerte, no puede moverse o está confundido: no lo mueva y llame al 131.'] },
+  hb: { n: 'Cuidar el brazo débil', t: ['Nunca tire del brazo débil para levantarlo o moverlo.', 'Sentado, apoye el brazo sobre una almohada o una mesa.', 'Al vestirlo, empiece por el brazo débil. Al desvestirlo, termine con ese brazo.'], r: ['Si el hombro duele mucho o la mano se hincha, avise a su equipo de salud.'] },
+  cm: { n: 'En cama: cambios de posición y piel', t: ['Si la persona no se mueve sola, cámbiela de posición cada 2 horas.', 'Revise cada día los talones, las caderas y la parte baja de la espalda.', 'De lado, ponga una almohada entre las rodillas.', 'Mantenga la piel limpia y seca, y las sábanas estiradas.'], r: ['Si una zona roja no se aclara después de un rato, o aparece una herida, avise a su equipo de salud.'] },
+  al: { n: 'Señales de alarma', t: [], r: ['Cara caída de un lado, debilidad de un brazo o una pierna, o dificultad para hablar o ver que aparece de golpe: llame al 131 de inmediato y anote la hora.', 'Dolor de pecho, falta de aire fuerte o desmayo: llame al 131.', 'Fiebre, confusión nueva o dificultad para tragar: consulte pronto.'] },
+  cu: { n: 'Cuidarse usted también', t: ['Descanse y pida ayuda a otros familiares.', 'Es normal sentirse cansado. Hable de cómo se siente.', 'No deje sus propios controles de salud.', 'Pregunte en su CESFAM o municipalidad por los apoyos para cuidadores.'] }
+};
+const CASA_CUI_ORD = ['tr', 'es', 'ma', 'ca', 'si', 'hb', 'cm', 'al', 'cu'];
+function cuiSug(pt, lv) { const t = (typeof PAT !== 'undefined' && PAT[pt] && PAT[pt].tags) || []; const s = new Set(['ca', 'al', 'cu']);
+  if (lv != null && lv <= 1) ['cm', 'tr', 'es'].forEach(x => s.add(x)); if (lv != null && lv >= 2 && lv <= 3) ['tr', 'ma', 'si'].forEach(x => s.add(x));
+  if (t.includes('hemi') || pt === 'acv') ['hb', 'tr', 'ma'].forEach(x => s.add(x)); if (pt === 'pd' || pt === 'patip') ['ma', 'si'].forEach(x => s.add(x));
+  return CASA_CUI_ORD.filter(x => s.has(x)); }
