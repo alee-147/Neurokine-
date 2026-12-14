@@ -87,7 +87,7 @@ function toolGait() {
     const mag = q => Math.hypot(q.gx, q.gy, q.gz);
     const devOf = (s2) => { const k = S.length; if (k < 6) return 0; const prev = S.slice(-6, -1).map(mag); return Math.abs(mag(s2) - mean(prev)); };
     const goOn = s2 => { if (moved && s2.t - lastMove > 2000 && s2.t - t0 > 3000) end(); if (s2.t - t0 > 180000) end(); };
-    const end = endFn = () => { if (!moved) { reset(); return; } const r = gaitAnalyze(S); if (r && part === 'mov' && mode === 'sensor') r.dur = (lastMove - t0) / 1000; finish(r); };
+    const end = endFn = () => { if (!moved) { reset(); return; } const r = gaitAnalyze(S); if (r && mode === 'sensor') r.dur = (motionEnd(S, t0, lastMove) - t0) / 1000; finish(r); };
     if (part === 'mov') {
       let st = 'base', b0 = performance.now(), calm = b0; big.textContent = 'Quieto…'; big.classList.remove('flash');
       stop = listenMotion(s2 => { S.push(s2); const dv = devOf(s2);
@@ -218,6 +218,15 @@ function toolMetro() {
 /* ---------- repeticiones de pararse de la silla o sentadilla: tiempo y velocidad de cada subida ----------
    Aceleración lineal proyectada en la vertical (dirección de la gravedad que entrega el sistema).
    Segmenta cada fase de subida con un integrador con fuga; luego reintegra la subida con velocidad cero al inicio y al final (ZUPT). */
+/* fin real del movimiento: último impacto (p. ej., al sentarse) antes de quedar quieto; ignora el acomodo suave posterior */
+function motionEnd(S, t0, tEnd) {
+  const W = S.filter(q => q.t >= t0 - 200 && q.t <= tEnd + 50); if (W.length < 10) return tEnd;
+  const mag = q => Math.hypot(q.gx, q.gy, q.gz); const n0 = Math.min(20, S.length); const base = S.slice(0, n0).map(mag).sort((x, y) => x - y)[Math.floor(n0 / 2)] || 9.81;
+  const e = W.map(mag).map(m => Math.abs(m - base)); const es = e.map((v, i) => ((e[i - 1] ?? v) + v + (e[i + 1] ?? v)) / 3);
+  const p95 = es.slice().sort((x, y) => x - y)[Math.floor(es.length * 0.95)] || 0; const thr = Math.max(1.0, 0.3 * p95);
+  for (let i = W.length - 1; i >= 0; i--) if (es[i] > thr) return Math.max(W[i].t, t0 + 500);
+  return tEnd;
+}
 function repSegments(S) {
   if (S.length < 30) return [];
   const N = S.length, T = S.map(q => q.t / 1000), av = new Array(N).fill(0);
@@ -231,7 +240,7 @@ function repSegments(S) {
   const reps = []; let i = 1, prevB = 0;
   while (i < N - 1) {
     if (vl[i] > 0.12 && vl[i] >= vl[i - 1] && vl[i] >= vl[i + 1]) {
-      let a = prevB; if (T[i] - T[a] > 4) { for (let r = i; r > a + 10; r--) { let mx = 0; for (let q = r - 10; q <= r; q++) mx = Math.max(mx, Math.abs(sm[q])); if (mx < 0.25 && vl[r] < 0.05) { a = r; break; } } }
+      let a = prevB; if (T[i] - T[a] > 4) { let lo = i; while (lo > a && T[i] - T[lo] < 4) lo--; let found = -1; for (let r = i; r > Math.max(lo, a) + 10; r--) { let mx = 0; for (let q = r - 10; q <= r; q++) mx = Math.max(mx, Math.abs(sm[q])); if (mx < 0.25 && vl[r] < 0.05) { found = r; break; } } a = found >= 0 ? found : Math.max(a, lo + Math.round((i - lo) * 0.4)); }
       const v = [0]; let b = a, pkv = 0, pkj = a;
       for (let j = a + 1; j < N; j++) { const nv = v[v.length - 1] + sm[j] * (T[j] - T[j - 1]); v.push(nv); b = j; if (nv > pkv) { pkv = nv; pkj = j; } if (j > pkj && pkv > 0.1 && (nv <= 0 || T[j] - T[pkj] > 1.5)) break; if (T[j] - T[a] > 6) break; }
       const W = T[b] - T[a];
@@ -240,26 +249,27 @@ function repSegments(S) {
         const pk = Math.max(...vc), pi = vc.indexOf(pk); let ia = pi, ib = pi; while (ia > 0 && vc[ia - 1] > 0.05 * pk) ia--; while (ib < vc.length - 1 && vc[ib + 1] > 0.05 * pk) ib++;
         let dsp = 0; for (let k = ia + 1; k <= ib; k++) dsp += (vc[k] + vc[k - 1]) / 2 * (T[a + k] - T[a + k - 1]);
         const dur = T[a + ib] - T[a + ia];
-        prevB = b; if (dsp > 0.08 && dur > 0.2) reps.push({ ta: T[a + ia], tb: T[a + ib], peakT: T[a + pi], dur, vmean: dsp / dur, vpk: pk, dsp });
+        if (dsp > 0.08 && dur > 0.2) reps.push({ ta: T[a + ia], tb: T[a + ib], peakT: T[a + pi], dur, vmean: dsp / dur, vpk: pk, dsp });
       }
-      i = b + 1; continue;
+      prevB = Math.max(prevB, b); i = Math.max(i, b) + 1; continue;
     }
     i++;
   }
   return reps;
 }
 function toolReps() {
-  let kind = 'sts', lim = 'free', part = 'beep', thr = 20, run = false, S = [], stop = null, t0 = 0, timer = null, lastMove = 0, moved = false, nLive = 0, best = 0, st = 'idle';
-  const body = h('div'), out = h('div', { class: 'resbox' }), big = h('div', { class: 'bigt' }, '0'), live = h('div', { class: 'small mut center' });
+  let kind = 'sts', lim = 'free', part = 'beep', thr = 20, fin = 'down', run = false, S = [], stop = null, t0 = 0, timer = null, lastMove = 0, moved = false, nLive = 0, best = 0, st = 'idle';
+  const body = h('div'), out = h('div', { class: 'resbox' }), big = h('div', { class: 'bigt' }, '0'), live = h('div', { class: 'small mut center' }), tm = h('div', { class: 'small center' });
   const info = h('div', { class: 'small mt6' });
   const setInfo = () => { info.textContent = 'Fija el teléfono a la zona lumbar (cinturón o banda elástica) o al esternón con los brazos cruzados. ' + (part === 'mov' ? 'Pulsa Iniciar con el paciente quieto; con "LISTO" dale la señal (en Android vibra). ' : 'Tras 3 pitidos el paciente parte. ') + (lim === '5' ? 'Se detiene solo al terminar la 5.ª repetición y quedar quieto.' : lim === '30' ? 'Se detiene a los 30 s.' : 'Se detiene al quedar quieto 3 s o con Detener.'); };
   const c1 = chips([['sts', 'Pararse de la silla'], ['sq', 'Sentadilla']], v => kind === v, v => { kind = v; });
-  const c2 = chips([['free', 'Libre'], ['5', '5 repeticiones (5×STS)'], ['30', '30 segundos']], v => lim === v, v => { lim = v; setInfo(); }, 'wrap');
+  const c2 = chips([['free', 'Libre'], ['5', '5 repeticiones (5×STS)'], ['30', '30 segundos']], v => lim === v, v => { lim = v; setInfo(); drawC5(); }, 'wrap');
   const c3 = chips([['beep', '3 pitidos'], ['mov', 'Al empezar a moverse']], v => part === v, v => { part = v; setInfo(); });
+  const c5 = h('div'); const drawC5 = () => { c5.innerHTML = ''; if (lim !== '5') return; c5.append(h('div', { class: 'lbl mt12' }, 'Detener el tiempo'), chips([['down', 'Al sentarse tras la 5.ª (5×STS, ANPT)'], ['up', 'Al pararse la 5.ª vez (SPPB)']], v => fin === v, v => { fin = v; }, 'wrap')); };
   const c4 = chips([[10, '10 %'], [20, '20 %'], [30, '30 %'], [0, 'Sin aviso']], v => thr === v, v => { thr = v; });
   const startBtn = h('button', { type: 'button', class: 'btn pr' }, 'Iniciar'), stopBtn = h('button', { type: 'button', class: 'btn' }, 'Detener');
-  const tickT = () => { clearInterval(timer); timer = setInterval(() => { const e = (performance.now() - t0) / 1000; live.textContent = fx(e, 1) + ' s' + (lim === '30' ? ' de 30' : ''); if (lim === '30' && e >= 30) end(); }, 100); };
-  const reset = () => { if (stop) stop(); stop = null; run = false; st = 'idle'; clearInterval(timer); S = []; nLive = 0; best = 0; big.textContent = '0'; big.classList.remove('flash'); live.textContent = 'repeticiones'; };
+  const tickT = () => { clearInterval(timer); timer = setInterval(() => { const e = (performance.now() - t0) / 1000; tm.textContent = '⏱ ' + fx(e, 1) + ' s' + (lim === '30' ? ' de 30' : ''); if (lim === '30' && e >= 30) end(); }, 100); };
+  const reset = () => { if (stop) stop(); stop = null; run = false; st = 'idle'; clearInterval(timer); S = []; nLive = 0; best = 0; big.textContent = '0'; big.classList.remove('flash'); live.textContent = 'repeticiones'; tm.textContent = ''; };
   const scan = () => { const R = repSegments(S.filter(q => q.t >= t0 - 300)); if (R.length > nLive) { const r = R[R.length - 1]; nLive = R.length; big.textContent = String(nLive);
       best = Math.max(best, r.vmean); const loss = best ? (best - r.vmean) / best * 100 : 0;
       if (thr && nLive > 1 && loss >= thr) { beep(330, 0.35); live.textContent = 'Rep. ' + nLive + ': ' + fx(r.vmean, 2) + ' m/s · pérdida ' + Math.round(loss) + ' %'; } else { beep(1100, 0.05); live.textContent = 'Rep. ' + nLive + ': ' + fx(r.vmean, 2) + ' m/s'; } }
@@ -270,14 +280,14 @@ function toolReps() {
     out.innerHTML = '';
     if (!moved || !R.length) { out.append(h('div', { class: 'dn' }, 'No se detectaron repeticiones. Revisa la fijación del teléfono (bien firme, sin rebotar) y que cada subida sea completa.')); return; }
     const bv = Math.max(...R.map(r => r.vmean)), last = R[R.length - 1].vmean, vl = Math.round((bv - last) / bv * 100);
-    const tot = lim === '5' ? (lastMove - t0) / 1000 : null;
+    const tot = lim === '5' && R.length >= 5 ? ((fin === 'up' ? R[4].tb * 1000 : motionEnd(S, t0, lastMove)) - t0) / 1000 : null;
     big.textContent = String(R.length); live.textContent = 'repeticiones';
     out.append(h('b', null, R.length + ' repeticiones' + (tot ? ' · ' + fx(tot, 1) + ' s en total' : '')),
       h('div', null, 'Velocidad media de subida: mejor ' + fx(bv, 2) + ' m/s · promedio ' + fx(mean(R.map(r => r.vmean)), 2) + ' m/s · última ' + fx(last, 2) + ' m/s'),
       h('div', null, 'Pérdida de velocidad (mejor → última): ' + vl + ' %'),
       h('div', { class: 'tblw mt6' }, h('table', { class: 'tbl' }, h('tr', null, h('th', null, '#'), h('th', null, 'Subida (s)'), h('th', null, 'Vel. media (m/s)'), h('th', null, 'Vel. máx.'), h('th', null, 'Ciclo (s)')),
         R.map((r, k) => h('tr', { class: thr && (bv - r.vmean) / bv * 100 >= thr ? 'wn' : '' }, h('td', null, k + 1), h('td', null, fx(r.dur, 2)), h('td', null, fx(r.vmean, 2)), h('td', null, fx(r.vpk, 2)), h('td', null, k ? fx(r.peakT - R[k - 1].peakT, 2) : '—'))))),
-      h('div', { class: 'small mut mt6' }, 'Velocidad estimada del tronco (no de una barra): útil para comparar repeticiones y sesiones del mismo paciente con el teléfono en el mismo lugar, no como valor absoluto. ' + (tot ? 'Tiempo total desde que empieza a moverse hasta que queda quieto sentado; compáralo con tu cronómetro.' : '')),
+      h('div', { class: 'small mut mt6' }, 'Velocidad estimada del tronco (no de una barra): útil para comparar repeticiones y sesiones del mismo paciente con el teléfono en el mismo lugar, no como valor absoluto. ' + (tot ? (fin === 'up' ? 'Tiempo desde que empieza a moverse hasta quedar de pie la 5.ª vez (como el SPPB); ' : 'Tiempo desde que empieza a moverse hasta el apoyo al sentarse tras la 5.ª; ') + 'no incluye el tiempo de reacción a la orden. Compáralo con tu cronómetro.' : '')),
       h('div', { class: 'row mt12' }, lim === '5' && R.length >= 5 ? h('button', { class: 'btn sm pr', onclick: () => { closeTop(); rr(testModal(cur(), '5sts', { pre: { v: String(fx(tot, 1)) }, nota: 'Medido con sensor (velocidad media ' + fx(mean(R.map(r => r.vmean)), 2) + ' m/s, pérdida ' + vl + ' %)' })); } }, 'Registrar como 5×STS') : null,
         lim === '30' && TESTS.sts30 ? h('button', { class: 'btn sm pr', onclick: () => { closeTop(); rr(testModal(cur(), 'sts30', { pre: { v: String(R.length) }, nota: 'Contado con sensor' })); } }, 'Registrar como 30 s') : null));
   };
@@ -293,7 +303,7 @@ function toolReps() {
       if (st === 'ready') { const w0 = S.slice(-20).map(mag); if (dv > 0.8 || (w0.length >= 20 && sd(w0) > 0.3)) go(q); return; }
       if (st !== 'go') return;
       const w = S.slice(-30).map(mag); if (dv > 0.6 || (w.length >= 20 && sd(w) > 0.15)) { lastMove = q.t; moved = true; }
-      if (++k % 8 === 0) { const R = scan(); if (lim === '5' && R.length >= 5 && q.t - lastMove > 1200) end(); }
+      if (++k % 15 === 0) { const R = scan(); if (lim === '5' && R.length >= 5 && (fin === 'up' || q.t - lastMove > 1200)) end(); }
       if (lim !== '30' && moved && q.t - lastMove > 3000) end();
       if (q.t - t0 > 300000) end(); });
     if (part === 'mov') { st = 'base'; big.textContent = 'Quieto…'; return; }
@@ -302,8 +312,8 @@ function toolReps() {
   };
   stopBtn.onclick = () => { if (run && st === 'go') end(); else reset(); };
   body.append(h('div', { class: 'lbl' }, 'Ejercicio'), c1, h('div', { class: 'lbl mt12' }, 'Duración'), c2, h('div', { class: 'lbl mt12' }, 'Partida'), c3,
-    h('div', { class: 'lbl mt12' }, 'Avisar con un tono grave si la velocidad cae'), c4, info, big, live, h('div', { class: 'row mt12' }, startBtn, stopBtn), out);
-  setInfo(); reset();
+    c5, h('div', { class: 'lbl mt12' }, 'Avisar con un tono grave si la velocidad cae'), c4, info, big, live, tm, h('div', { class: 'row mt12' }, startBtn, stopBtn), out);
+  setInfo(); drawC5(); reset();
   modal('Sentadillas y pararse de la silla', body, [{ l: 'Cerrar', v: null }], 'tall').then(() => { run = false; if (stop) stop(); clearInterval(timer); });
 }
 

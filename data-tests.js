@@ -8,15 +8,15 @@ const r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100;
 const TESTS = {
   /* ---------- Marcha ---------- */
   '10mwt': { n: '10MWT · velocidad de marcha', dom: 'Marcha', min: 3, t: 'walk', unit: 'm/s', dir: 'up',
-    mcid: { v: 0.16, src: 'ACV subagudo (Tilson 2010)' },
-    interp: v => v < 0.4 ? ['Marcha domiciliaria (<0,4 m/s)', 'dn'] : v < 0.8 ? ['Comunitaria limitada (0,4–0,8 m/s)', 'wn'] : ['Comunitaria (≥0,8 m/s)', 'ok'],
-    ref: 'Categorías de Perry 1995. Usa los 6 m centrales de un pasillo de 10 m (2 m de aceleración y desaceleración); promedia 2–3 intentos.' },
+    mcid: [{ v: 0.16, src: 'MCID ACV subagudo (Tilson 2010)', only: ['acv', 'hsa', 'tec', 'tum'] }, { v: 0.18, src: 'MDC en Parkinson, velocidad cómoda (rápida 0,25) (Steffen 2008)', only: ['pd', 'patip'] }, { v: 0.13, src: 'MDC en LM incompleta < 12 meses (Lam 2008)', only: ['lm', 'mtv'] }, { v: 0.26, src: 'MDC en EM, EDSS 0–6,5 (Paltamaa 2008)', only: ['em'] }, { v: 0.23, src: 'MDC en Huntington, velocidad cómoda (premanifiesta 0,23; temprana 0,20; intermedia 0,46; tardía 0,29) (Quinn 2013)', only: ['hd'] }],
+    interp: v => v === 0 ? ['0 m/s: no camina (con meta de marcha)', 'dn'] : v < 0.4 ? ['< 0,4 m/s: marcha domiciliaria (Perry 1995)', 'dn'] : v < 0.7 ? ['0,4–0,7 m/s: comunitaria limitada; < 0,7 m/s mayor riesgo de eventos adversos en personas mayores (Montero-Odasso 2005)', 'wn'] : v < 0.8 ? ['0,7–0,8 m/s: comunitaria limitada (Perry 1995)', 'wn'] : ['≥ 0,8 m/s: marcha comunitaria (Perry 1995)', 'ok'],
+    ref: 'Guía ANPT: cronometra los 6 m centrales (de 2 a 8 m) en un pasillo de 10 m; 2 intentos a velocidad cómoda y luego 2 a velocidad rápida; promedia cada condición. Normativos en adultos sanos (Bohannon 2011, hombres/mujeres, m/s): 20–29 a 1,36/1,34; 30–39 a 1,43/1,34; 40–49 a 1,43/1,39; 50–59 a 1,43/1,31; 60–69 a 1,34/1,24; 70–79 a 1,26/1,13; 80–99 a 0,97/0,94. MDC en ACV: agudo 0,11; crónico 0,18 cómoda y 0,13 rápida.' },
   't25fw': { n: 'T25FW · 25 pies (7,62 m)', dom: 'Marcha', min: 2, t: 'num', unit: 's', dir: 'down', step: 0.1,
     ref: 'EM: un cambio ≥ 20 % es relevante (manual).', pct: 20 },
   '6mwt': { n: '6MWT · caminata 6 min', dom: 'Marcha', min: 8, t: 'multi', unit: 'm', dir: 'up',
     f: [{ k: 'v', l: 'Distancia (m)' }, { k: 'borg', l: 'Borg final (6–20)' }, { k: 'spo2', l: 'SpO₂ mínima (%)' }, { k: 'pausas', l: 'N.º de pausas' }],
-    mcid: { v: 34.4, src: 'ACV crónico (Tang 2012)', only: ['acv', 'tum', 'pc', 'hsa', 'tec'] },
-    ref: 'Pasillo de 30 m con conos. Registra ayuda técnica, Borg y SpO₂.' },
+    mcid: [{ v: 34.4, src: 'MCID ACV crónico > 6 meses (Tang 2012). Subagudo 2–6 meses: 44 m si la velocidad inicial < 0,4 m/s y 71 m si ≥ 0,4 m/s (Fulk 2018)', only: ['acv', 'tum', 'pc', 'hsa', 'tec'] }, { v: 82, src: 'MDC en Parkinson H&Y 1–4 (Steffen 2008)', only: ['pd', 'patip'] }, { v: 88, src: 'MDC en EM, EDSS medio 3,5 (o 20 %) (Learmonth 2013)', only: ['em'] }, { v: 45.8, src: 'MDC en LM incompleta < 12 meses (Lam 2008)', only: ['lm', 'mtv'] }, { v: 33.5, src: 'MDC en enfermedad de Alzheimer (Ries 2009)', only: ['dcl'] }, { v: 56.6, src: 'MDC en Huntington temprana (premanifiesta 39,2; intermedia 126,1; tardía 70,7) (Quinn 2013)', only: ['hd'] }, { v: 58.2, src: 'MDC en personas mayores (Perera 2006)' }],
+    ref: 'Guía ANPT: pasillo de 12 m (la ATS usa 30 m: usa siempre el mismo recorrido). Distancia = vueltas × 12 m + tramo parcial. Si debe sentarse a descansar, la prueba termina y se registra esa distancia; 0 m si requiere asistencia total o ayuda para avanzar la pierna. Normativos en mayores de la comunidad (Steffen 2002, hombres/mujeres): 60–69 a 572/538 m; 70–79 a 527/471 m; 80–89 a 417/392 m (medidos en recorridos más largos). Ecuación (Enright y Sherrill 1998, 40–80 años): hombres = 7,57 × talla (cm) − 5,02 × edad − 1,76 × peso (kg) − 309; mujeres = 2,11 × talla − 2,29 × peso − 5,78 × edad + 667. En LM crónica ASIA C/D, MCID 0,1 m/s de velocidad en el 6MWT.' },
   '2mwt': { n: '2MWT · caminata 2 min', dom: 'Marcha', min: 3, t: 'num', unit: 'm', dir: 'up', ref: 'Alternativa al 6MWT si hay fatiga (EM, neuromuscular).' },
   'fac': { n: 'FAC · categoría funcional de marcha', dom: 'Marcha', min: 1, t: 'sel', dir: 'up', unit: '/5',
     o: [[0, '0 · No camina o requiere 2 personas'], [1, '1 · Ayuda continua para peso y equilibrio'], [2, '2 · Ayuda intermitente o ligera'], [3, '3 · Supervisión verbal, sin contacto'], [4, '4 · Independiente en superficie plana'], [5, '5 · Independiente en cualquier superficie']],
@@ -29,13 +29,17 @@ const TESTS = {
   /* ---------- Equilibrio ---------- */
   'berg': { n: 'Escala de Berg', dom: 'Equilibrio', min: 15, t: 'items', dir: 'up', max: 56, unit: '/56',
     items: ['Sedente a bípedo', 'Bípedo sin apoyo (2 min)', 'Sedente sin apoyo (2 min)', 'Bípedo a sedente', 'Transferencias', 'Bípedo ojos cerrados (10 s)', 'Bípedo pies juntos (1 min)', 'Alcance anterior con brazo extendido', 'Recoger objeto del suelo', 'Girar para mirar atrás', 'Girar 360°', 'Pie alterno sobre escalón', 'Bípedo en tándem', 'Apoyo unipodal'].map(l => [l, 4]),
-    interp: v => v < 45 ? ['< 45: mayor riesgo de caída', 'dn'] : ['≥ 45', 'ok'], ref: 'Corte clásico < 45/56 (Berg 1992). Efecto techo en pacientes de alto nivel.' },
+    interp: v => v <= 40 ? ['≤ 40: riesgo de caída cercano a 100 % (Shumway-Cook 1997)', 'dn'] : v <= 50 ? ['41–50: riesgo de caída (≤ 50, Lusardi 2017)', 'wn'] : ['> 50', 'ok'],
+    mcid: [{ v: 6.7, src: 'MDC en ACV (agudo 6–7; crónico 4,66–6,7) (Hiengkaew 2012; Liaw 2008)', only: ['acv', 'hsa', 'tec', 'tum'] }, { v: 5, src: 'MDC en Parkinson H&Y 1–4 (Steffen 2008)', only: ['pd', 'patip'] }, { v: 4, src: 'MDC en Huntington temprana (premanifiesta 1; intermedia y tardía 5) (Quinn 2013)', only: ['hd'] }],
+    ref: 'Guía ANPT (personas mayores): ≤ 40 riesgo de caída cercano a 100 % (Shumway-Cook 1997); ≤ 50 riesgo de caída (Lusardi 2017). Corte clásico < 45/56 (Berg 1992). Sin ayudas técnicas. Efecto techo en pacientes de alto nivel.' },
   'minibest': { n: 'Mini-BESTest', dom: 'Equilibrio', min: 15, t: 'items', dir: 'up', max: 28, unit: '/28',
     items: ['Sedente a bípedo', 'Puntillas', 'Unipodal (peor lado)', 'Corrección compensatoria adelante', 'Corrección atrás', 'Corrección lateral (peor lado)', 'Pies juntos ojos abiertos, superficie firme', 'Pies juntos ojos cerrados, espuma', 'Inclinación con ojos cerrados', 'Cambio de velocidad de marcha', 'Marcha con giros de cabeza', 'Marcha con giro y detención', 'Pasar sobre obstáculo', 'TUG doble tarea'].map(l => [l, 2]),
     mcid: { v: 4, src: 'ACV: MCID 4–5 (Beauchamp 2021)' }, ref: 'Mejor que Berg en Parkinson leve. Ítems 3 y 6: puntúa el peor lado.' },
   'fga': { n: 'FGA · Functional Gait Assessment', dom: 'Equilibrio', min: 10, t: 'items', dir: 'up', max: 30, unit: '/30',
     items: ['Marcha en superficie plana', 'Cambio de velocidad', 'Giros horizontales de cabeza', 'Giros verticales de cabeza', 'Giro de 180° y detención', 'Pasar sobre obstáculo', 'Base de sustentación estrecha', 'Ojos cerrados', 'Marcha hacia atrás', 'Escaleras'].map(l => [l, 3]),
-    interp: v => v <= 22 ? ['≤ 22: riesgo de caída', 'dn'] : ['> 22', 'ok'], ref: 'Corte ≤ 22/30 en adultos mayores de la comunidad (Wrisley 2010).' },
+    interp: (v, d, c) => (c.pat === 'pd' || c.pat === 'patip') ? (v < 15 ? ['< 15: riesgo de caída en Parkinson H&Y 1–4 (Leddy 2011; hospitalizados < 18, Yang 2014)', 'dn'] : v < 18 ? ['15–17: bajo el corte de pacientes hospitalizados (< 18, Yang 2014)', 'wn'] : ['≥ 18', 'ok']) : (v <= 22 ? ['≤ 22: riesgo de caída (adultos mayores, Wrisley 2010)', 'dn'] : ['> 22', 'ok']),
+    mcid: [{ v: 4.2, src: 'MDC en ACV agudo a crónico (Lin 2010)', only: ['acv', 'hsa', 'tec', 'tum'] }, { v: 6, src: 'MDC vestibular agudo (Marchetti 2014)', only: ['vest'] }, { v: 4.3, src: 'MDC en Parkinson H&Y 1–3 (Petersen 2017)', only: ['pd', 'patip'] }, { v: 4, src: 'MCID en personas mayores de la comunidad (Beninato 2014)' }],
+    ref: 'Guía ANPT: personas mayores ≤ 22/30 riesgo de caída (Wrisley 2010); Parkinson < 15/30 (Leddy 2011), hospitalizados < 18/30 (Yang 2014). Sin asistencia de otra persona; ayuda técnica solo en los ítems cuyo puntaje la contempla (en el resto, usarla puntúa 0); usa la misma ayuda en las reevaluaciones.' },
   'dgi': { n: 'DGI · Dynamic Gait Index', dom: 'Equilibrio', min: 10, t: 'items', dir: 'up', max: 24, unit: '/24',
     items: ['Marcha en superficie plana', 'Cambio de velocidad', 'Giros horizontales de cabeza', 'Giros verticales de cabeza', 'Giro y detención', 'Pasar sobre obstáculo', 'Rodear obstáculos', 'Escaleras'].map(l => [l, 3]),
     interp: v => v <= 19 ? ['≤ 19: riesgo de caída', 'dn'] : ['> 19', 'ok'] },
@@ -49,7 +53,13 @@ const TESTS = {
     f: [{ k: 'a', l: 'Firme, ojos abiertos (s, máx 30)' }, { k: 'b', l: 'Firme, ojos cerrados (s)' }, { k: 'c', l: 'Espuma, ojos abiertos (s)' }, { k: 'd', l: 'Espuma, ojos cerrados (s)' }],
     ref: 'Caída en espuma con ojos cerrados: dependencia visual/somatosensorial, sugiere déficit vestibular.' },
   'romberg': { n: 'Romberg', dom: 'Equilibrio', min: 1, t: 'sel', o: [[0, 'Negativo'], [1, 'Positivo (empeora mucho con ojos cerrados)']], interp: v => v ? ['Sugiere ataxia sensitiva', 'wn'] : ['Negativo', 'ok'] },
-  'abc': { n: 'ABC · confianza en el equilibrio', dom: 'Equilibrio', min: 5, t: 'num', unit: '%', max: 100, dir: 'up', interp: v => v < 67 ? ['< 67 %: riesgo de caída', 'dn'] : ['≥ 67 %', 'ok'], ref: 'Corte < 67 % (Lajoie 2004).' },
+  'abc': { n: 'ABC · confianza en el equilibrio', dom: 'Equilibrio', min: 5, t: 'num', unit: '%', max: 100, dir: 'up',
+    interp: (v, d, c) => { const lv = v > 80 ? 'alto' : v >= 50 ? 'moderado' : 'bajo'; const f = ` · funcionamiento físico ${lv} (Myers 1998)`;
+      if (c.pat === 'pd' || c.pat === 'patip') return v < 69 ? ['< 69 %: predice caídas recurrentes en Parkinson (Mak 2009)' + f, 'dn'] : ['≥ 69 %' + f, 'ok'];
+      if (c.pat === 'acv') return v < 81.1 ? ['< 81,1 %: no descarta antecedente de caídas en ACV crónico (Beninato 2009)' + f, 'wn'] : ['≥ 81,1 %: relativa certeza de no tener antecedente de caídas (Beninato 2009)' + f, 'ok'];
+      return v < 67 ? ['< 67 %: riesgo de caída en personas mayores (Lajoie 2004)' + f, 'dn'] : ['≥ 67 %' + f, 'ok']; },
+    mcid: [{ v: 13, src: 'MDC en Parkinson H&Y 1–4 (Steffen 2008; otro estudio 30,5 %)', only: ['pd', 'patip'] }, { v: 14, src: 'MDC en ACV agudo a crónico (Salbach 2006)', only: ['acv', 'hsa', 'tec', 'tum'] }],
+    ref: 'Guía ANPT: Parkinson < 69 % caídas recurrentes (Mak 2009); ACV crónico ≥ 81,1 % sin antecedente de caídas (Beninato 2009); personas mayores < 67 % riesgo de caída (Lajoie 2004); > 80 % alto, 50–80 % moderado, < 50 % bajo funcionamiento (Myers 1998). Puntaje = suma ÷ ítems respondidos (mínimo 12 de 16). Instrumento con derechos de autor: la app registra solo el total; la traducción y el registro electrónico de los ítems requieren permiso de la autora (A. Myers, Universidad de Waterloo).' },
   'fesi': { n: 'FES-I · miedo a caer', dom: 'Equilibrio', min: 5, t: 'num', unit: '/64', max: 64, dir: 'down' },
   'caidas': { n: 'Registro de caídas (últimos 3 meses)', dom: 'Equilibrio', min: 1, t: 'num', unit: 'caídas', dir: 'down', interp: v => v >= 2 ? ['Caídas recurrentes', 'dn'] : v === 1 ? ['1 caída', 'wn'] : ['Sin caídas', 'ok'] },
   'tct': { n: 'TCT · control de tronco', dom: 'Equilibrio', min: 5, t: 'items', dir: 'up', max: 100, unit: '/100',
@@ -59,8 +69,14 @@ const TESTS = {
 
   /* ---------- Fuerza y tono ---------- */
   '5sts': { n: '5×STS · sentarse-pararse', dom: 'Fuerza', min: 2, t: 'num', unit: 's', dir: 'down', step: 0.1,
-    interp: (v, d, c) => c.pat === 'pd' || c.pat === 'patip' ? (v > 16 ? ['> 16 s: riesgo de caída (Parkinson)', 'dn'] : ['≤ 16 s', 'ok']) : (v >= 15 ? ['≥ 15 s: asociado a caídas recurrentes (≥ 65 años)', 'dn'] : ['< 15 s', 'ok']),
-    ref: 'Parkinson > 16 s (manual); adultos mayores ≥ 15 s (Buatois 2008). Sin apoyo de brazos.' },
+    interp: (v, d, c) => { const p = c.pat, a = c.age;
+      if (v === 0) return ['0: no logra sin usar los brazos', 'dn'];
+      if (p === 'pd' || p === 'patip') return v > 16 ? ['> 16 s: riesgo de caídas (Parkinson H&Y 1–4, Duncan 2011)', 'dn'] : ['≤ 16 s', 'ok'];
+      if (p === 'acv') return v > 12 ? ['> 12 s: bajo lo esperado; discrimina ACV crónico de sanos (Mong 2010)', 'wn'] : ['≤ 12 s: similar a adultos sanos', 'ok'];
+      if (p === 'vest') { const cut = a != null ? (a < 60 ? 10 : 14.2) : 13; return v >= cut ? [`≥ ${String(cut).replace('.', ',')} s: disfunción del equilibrio${a != null ? (a < 60 ? ' (< 60 años)' : ' (≥ 60 años)') : ''} (Whitney 2005)`, 'dn'] : [`< ${String(cut).replace('.', ',')} s`, 'ok']; }
+      return v > 15 ? ['> 15 s: riesgo de caídas recurrentes (adultos mayores, Buatois)', 'dn'] : v >= 12 ? ['≥ 12 s: evaluar más a fondo el riesgo de caídas (Tiedemann 2008)', 'wn'] : ['< 12 s', 'ok']; },
+    mcid: [{ v: 2.3, src: 'trastornos vestibulares (Meretta 2006)', only: ['vest'] }, { v: 2.4, src: 'MDC en Parkinson H&Y 1–4 (Paul 2012)', only: ['pd', 'patip'] }],
+    ref: 'Puntos de corte (guía de bolsillo ANPT, Core Measures 2018/2019): ACV crónico > 12 s (Mong 2010); Parkinson > 16 s riesgo de caídas (Duncan 2011); trastorno vestibular o del equilibrio 13 s (< 60 años 10 s; ≥ 60 años 14,2 s; Whitney 2005); adultos mayores en la comunidad ≥ 12 s evaluar caídas (Tiedemann 2008) y > 15 s riesgo de caídas (Buatois). Normativos (Bohannon 2010, media ± DE): 20–29 a 6,0 ± 1,4; 30–39 a 6,1 ± 1,4; 40–49 a 7,6 ± 1,8; 50–59 a 7,7 ± 2,6; 60–69 a 7,8 ± 2,4; 70–79 a 9,3 ± 2,1; 80–85 a 10,8 ± 2,6 s. Cambio: MCID vestibular > 2,3 s; MDC Parkinson 2,4 s. Sin apoyo de brazos: 0 si no lo logra.' },
   'mrcsum': { n: 'MRC suma (0–60)', dom: 'Fuerza', min: 8, t: 'items', dir: 'up', max: 60, unit: '/60',
     items: ['Abducción hombro D', 'Abducción hombro I', 'Flexión codo D', 'Flexión codo I', 'Extensión muñeca D', 'Extensión muñeca I', 'Flexión cadera D', 'Flexión cadera I', 'Extensión rodilla D', 'Extensión rodilla I', 'Dorsiflexión D', 'Dorsiflexión I'].map(l => [l, 5]),
     interp: v => v < 48 ? ['< 48: debilidad significativa (criterio UCI)', 'dn'] : ['≥ 48', 'ok'] },

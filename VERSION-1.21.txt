@@ -1,0 +1,1 @@
+NeuroKine versión 1.21 (14 de diciembre de 2026): núcleo de medidas ANPT (Berg, FGA, ABC, 10MWT, 6MWT, 5×STS). Si en Ajustes, abajo, no dice v1.21, toca Buscar actualización.

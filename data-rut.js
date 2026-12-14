@@ -37,7 +37,7 @@ RUT('pd-freeze', 'pd', 'Congelamiento', 'Congelamiento y giros con claves', [3, 
   { es: ['d', 'r'], ez: {}, no: 'Practique en los lugares donde se le pegan los pies: puertas, pasillos y giros.', nota: 'Claves visuales y auditivas y estrategias para giros y puertas (guía europea de fisioterapia en Parkinson, 2014). Con caídas frecuentes, indica práctica acompañada. Controla con NFOG-Q.' });
 RUT('pd-equi', 'pd', 'Equilibrio y caídas', 'Equilibrio y prevención de caídas', [3, 5],
   ['eq3', 'eq8', 'eq6', 'mar4', 'mar5', 'dt3'],
-  { es: ['d', 'r'], nota: 'Equilibrio con desafío progresivo: base reducida, alcances, pasos en varias direcciones y doble tarea. Controla con Mini-BESTest o FGA. Despeja el entorno y sugiere practicar cerca de un mesón.' });
+  { es: ['d', 'r'], nota: 'Equilibrio con desafío progresivo: base reducida, alcances, pasos en varias direcciones y doble tarea. Hoja de datos ANPT (2022): entrenamiento de equilibrio multimodal 2 a 3 veces por semana, por 5 a 10 semanas, 30 a 120 min por sesión (16 a 30 horas en total), y mantenerlo como rutina permanente; es superior al entrenamiento de fuerza para el control postural; el trabajo de core no debe ir aislado. Controla con FGA, ABC o NFOG-Q. Tamiza hipotensión ortostática. Despeja el entorno y sugiere practicar cerca de un mesón.' });
 RUT('pd-aer', 'pd', 'Aeróbico', 'Aeróbico y fuerza (etapas leves)', [4, 5],
   [['aer3', '30 minutos'], 'pd9', 'fu3', 'fu2', 'pd10', 'mar17'],
   { fr: 2, du: 2, es: ['b', 'r'], ez: { b: [13, 15] }, nota: 'Estudio SPARX (Schenkman 2018): ejercicio en cinta de alta intensidad (80 a 85 % de la frecuencia cardíaca máxima), 3 días por semana, en Hoehn y Yahr 1 a 2. Equivale a Borg de 13 a 15. Revisa hipotensión ortostática y disautonomía.' });
@@ -157,7 +157,7 @@ function sugObj(ev, pt) {
   const mc = acv ? 17.5 : 20; if (mbt != null && mbt < mc) add('Equilibrio y caídas', `Mini-BESTest ${mbt}/28 < ${mc} (riesgo de caídas${pd ? ', Leddy 2011' : acv ? ', Tsang 2013' : ''})`);
   if (cai != null && cai >= 2) add('Equilibrio y caídas', `${cai} caídas en el último año`);
   if (vel != null) { if (vel < 0.8) add('Marcha', `Velocidad ${vel} m/s < 0,8 (${vel < 0.4 ? 'marcha domiciliaria' : 'comunitaria limitada'}, Perry 1995)`); else add('Aeróbico', `Velocidad ${vel} m/s ≥ 0,8: puede progresar a resistencia`); }
-  const sc = pd ? 16 : 15; if (sts != null && sts > sc) add('Fuerza', `5 sentadillas ${sts} s > ${sc} s (debilidad de extremidades inferiores${pd ? ', Duncan 2011' : ', Buatois 2008'})`);
+  const sc = pd ? 16 : acv ? 12 : pt === 'vest' ? 13 : 15; if (sts != null && sts > sc) add('Fuerza', `5×STS ${sts} s > ${sc} s (${pd ? 'riesgo de caídas en Parkinson, Duncan 2011' : acv ? 'bajo lo esperado tras ACV, Mong 2010' : pt === 'vest' ? 'disfunción del equilibrio, Whitney 2005' : 'riesgo de caídas, Buatois'})`);
   if (fss != null && fss >= 4) add('Fatiga', `FSS promedio ${fss} ≥ 4 (fatiga significativa)`);
   if (dhi != null && dhi >= 16) add('Mareo', `DHI ${dhi} ≥ 16 (discapacidad por mareo)`);
   if (ev.fog === 'si') add('Congelamiento', 'Presenta congelamiento de la marcha');
@@ -203,9 +203,9 @@ CEN('c-acv-trans', 'acv', 'Transferencias', 'Tronco, transferencias y bipedestac
 CEN('c-pd-pwr', 'pd', 'Amplitud', 'PWR!Moves y marcha amplia', [2, 5], 45, [['Calentamiento', [['aer1', 5, 'min']]], ['Principal', ['pd1', 'pd2', 'pd3', 'pd4', 'mar10', 'pd7']]],
   'Movimientos de gran amplitud con esfuerzo alto. Revisa el giro de tronco (pd3) si hay osteoporosis.');
 CEN('c-pd-equi', 'pd', 'Equilibrio y caídas', 'Equilibrio reactivo y doble tarea', [3, 5], 45, [['Principal', ['eq8', 'eq9', 'mar4', 'mar6', 'dt3', 'dt1']]],
-  'Equilibrio proactivo y reactivo y doble tarea (guía europea de Parkinson, 2014). Usa cinturón de seguridad en las perturbaciones.');
+  'Equilibrio proactivo y reactivo y doble tarea (guía europea de Parkinson, 2014). Hoja de datos ANPT (2022): 2 a 3 veces por semana, 5 a 10 semanas, 30 a 120 min; es más eficaz con supervisión directa. Usa cinturón de seguridad y tamiza hipotensión ortostática.');
 CEN('c-pd-aer', 'pd', 'Aeróbico', 'Aeróbico intenso y boxeo', [3, 5], 45, [['Principal', [['aer7', 20, 'min'], 'pd9', 'fu3']]],
-  'SPARX (Schenkman 2018): 80 a 85 % de la FC máxima en Hoehn y Yahr 1 a 2. Vigila la hipotensión ortostática.');
+  'SPARX (Schenkman 2018): 80 a 85 % de la FC máxima en Hoehn y Yahr 1 a 2. Hoja de datos ANPT (2022): marcha en cinta a intensidad moderada a vigorosa 2 veces por semana, 20 a 40 min, mejora el equilibrio dinámico en la marcha; sin cinta, usa cinturón de marcha y ayuda técnica. Vigila la hipotensión ortostática.');
 CEN('c-em', 'em', 'Fuerza', 'Fuerza y equilibrio con pausas', [2, 5], 45, [['Calentamiento', [['aer1', 10, 'min']]], ['Principal', ['fu1', 'fu6', 'fu7', 'eq7']], ['Cierre', ['ed1']]],
   'Kalb 2020: fuerza 1 a 3 series de 8 a 15 repeticiones; pausas de 1 a 2 min; sala fresca (Uhthoff).');
 CEN('c-atx', 'atx', 'Coordinación', 'Coordinación intensiva', [2, 5], 45, [['Principal', ['co2', 'co4', 'co9', 'eq5', 'eq10', 'mar5']]],
