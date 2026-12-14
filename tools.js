@@ -51,16 +51,21 @@ function gaitAnalyze(S) {
 }
 
 function toolGait() {
-  let mode = 'sensor', test = '10mwt', run = false, S = [], stop = null, t0 = 0, taps = [], timer = null, lastMove = 0, moved = false;
+  let mode = 'sensor', test = '10mwt', run = false, S = [], stop = null, t0 = 0, taps = [], timer = null, lastMove = 0, moved = false, part = 'beep', dm = '10', endFn = null;
   const body = h('div'); const out = h('div', { class: 'resbox' }); const big = h('div', { class: 'bigt' }, '0,0 s');
   const dist = h('input', { type: 'text', inputmode: 'decimal', value: '10' });
   const info = h('div', { class: 'small mt6' });
-  const setInfo = () => { info.textContent = mode === 'sensor' ? 'Fija el teléfono a la zona lumbar (cinturón o banda elástica, pantalla hacia afuera). Pulsa Iniciar: tras 3 pitidos el paciente parte. Se detiene solo al quedar quieto 2 s (o con Detener).' : 'Sostén el teléfono. Primer toque en el botón grande = partida; luego un toque por cada paso que veas; Detener al cruzar la meta.'; };
+  const setInfo = () => { const lz = test === '10mwt' && dm === '6';
+    info.textContent = mode === 'sensor' ? ('Fija el teléfono a la zona lumbar (cinturón o banda elástica, pantalla hacia afuera). ' + (part === 'mov' ? 'Pulsa Iniciar con el paciente quieto: cuando aparezca "LISTO" dale la señal (gesto, toque en el hombro; en Android el teléfono vibra en su espalda). El tiempo parte solo cuando empieza a moverse.' : 'Pulsa Iniciar: tras 3 pitidos el paciente parte.') + ' Se detiene solo al quedar quieto 2 s (o con Detener).' + (lz ? ' Ojo: el sensor no sabe dónde están las marcas de 2 y 8 m; para la partida lanzada usa el cronómetro con toques.' : ''))
+      : (lz ? 'Partida lanzada: el paciente camina los 10 m completos. Toca el botón grande cuando su primer pie cruce la marca de 2 m; si quieres cadencia, toca en cada paso; Detener cuando cruce la marca de 8 m.' : 'Sostén el teléfono. Primer toque en el botón grande = partida; luego un toque por cada paso que veas (opcional); Detener al cruzar la meta.');
+    drawPc(); pc.style.display = mode === 'sensor' ? '' : 'none'; dmc.style.display = test === '10mwt' ? '' : 'none'; };
+  const pc = h('div'); const drawPc = () => { pc.innerHTML = ''; pc.append(h('div', { class: 'lbl mt12' }, 'Partida'), chips([['beep', '3 pitidos'], ['mov', 'Al empezar a moverse (sin pitido)']], v => part === v, v => { part = v; setInfo(); reset(); })); };
+  const dmc = h('div', null, h('div', { class: 'lbl mt12' }, 'Tramo cronometrado'), chips([['10', '10 m (partida detenida)'], ['6', '6 m centrales (2 m para acelerar y 2 para frenar)']], v => dm === v, v => { dm = v; dist.value = v; setInfo(); reset(); }, 'wrap'));
   const modes = chips([['sensor', 'Sensor en el paciente'], ['tap', 'Cronómetro + toques por paso']], v => mode === v, v => { mode = v; setInfo(); reset(); });
-  const tests = chips([['10mwt', 'Marcha (10MWT)'], ['tug', 'TUG']], v => test === v, v => { test = v; reset(); });
+  const tests = chips([['10mwt', 'Marcha (10MWT)'], ['tug', 'TUG']], v => test === v, v => { test = v; if (v === 'tug' && mode === 'sensor') part = 'mov'; setInfo(); reset(); });
   const tapBtn = h('button', { type: 'button', class: 'tapbig' }, 'Toca para partir');
   const startBtn = h('button', { type: 'button', class: 'btn pr' }, 'Iniciar'), stopBtn = h('button', { type: 'button', class: 'btn' }, 'Detener');
-  const reset = () => { if (stop) stop(); stop = null; run = false; S = []; taps = []; clearInterval(timer); big.textContent = '0,0 s'; out.innerHTML = ''; tapBtn.textContent = 'Toca para partir'; tapBtn.style.display = mode === 'tap' ? '' : 'none'; startBtn.style.display = mode === 'sensor' ? '' : 'none'; };
+  const reset = () => { if (stop) stop(); stop = null; run = false; endFn = null; S = []; taps = []; clearInterval(timer); big.textContent = '0,0 s'; big.classList.remove('flash'); out.innerHTML = ''; tapBtn.textContent = 'Toca para partir'; tapBtn.style.display = mode === 'tap' ? '' : 'none'; startBtn.style.display = mode === 'sensor' ? '' : 'none'; };
   const tickT = () => { clearInterval(timer); timer = setInterval(() => { big.textContent = fx((performance.now() - t0) / 1000, 1) + ' s'; }, 100); };
   const finish = r => {
     run = false; clearInterval(timer); if (stop) stop(); stop = null; beep(660, 0.15);
@@ -70,7 +75,7 @@ function toolGait() {
     out.append(h('b', null, fx(r.dur, 1) + ' s · ' + r.steps + ' pasos'),
       h('div', null, 'Cadencia: ' + (r.cad ? fx(r.cad, 0) + ' pasos/min' : '—') + (sp ? ' · Velocidad: ' + fx(sp, 2) + ' m/s' : '') + (sp && r.steps ? ' · Longitud de paso ≈ ' + fx(d / r.steps, 2) + ' m' : '')),
       r.cvStep != null ? h('div', { class: 'small' }, 'Variabilidad del intervalo de paso (CV): ' + fx(r.cvStep, 1) + ' %') : null,
-      h('div', { class: 'small mut mt6' }, mode === 'sensor' ? 'Incluye la aceleración inicial y la detención (no es el 10MWT con partida lanzada). Valida contra tu cronómetro.' : 'Tiempo según tus toques.'),
+      h('div', { class: 'small mut mt6' }, mode === 'sensor' ? (part === 'mov' ? 'Tiempo desde que empieza a moverse hasta que queda quieto: no incluye el tiempo de reacción a la orden, por eso puede ser algunas décimas menor que con cronómetro. ' : '') + (test === '10mwt' ? 'Incluye la aceleración inicial y la detención (partida detenida). ' : '') + 'Valida contra tu cronómetro.' : 'Tiempo según tus toques' + (test === '10mwt' && dm === '6' ? ' entre las marcas de 2 y 8 m (partida lanzada).' : '.')),
       h('div', { class: 'row mt12' },
         r.cad ? h('button', { class: 'btn sm', onclick: () => { setCad(Math.round(r.cad)); toast('Cadencia guardada para el metrónomo'); } }, 'Usar cadencia en metrónomo') : null,
         h('button', { class: 'btn sm pr', onclick: () => { closeTop(); rr(testModal(cur(), test === '10mwt' ? '10mwt' : 'tug', { pre: test === '10mwt' ? { s: String(fx(r.dur, 2)), dist: String(d), pasos: String(r.steps) } : { v: String(fx(r.dur, 1)) }, nota: 'Medido con ' + (mode === 'sensor' ? 'sensor' : 'cronómetro de la app') })); } }, 'Registrar como ' + (test === '10mwt' ? '10MWT' : 'TUG'))));
@@ -78,16 +83,26 @@ function toolGait() {
   startBtn.onclick = async () => {
     if (run) return; const pm = await motionPerm();
     if (pm !== 'ok') { out.innerHTML = ''; out.append(h('div', { class: 'dn' }, pm === 'denied' ? 'Permiso de movimiento denegado. En iPhone: Ajustes > Safari > Movimiento y orientación.' : 'Este dispositivo no entrega datos de acelerómetro: usa el modo con toques.')); return; }
-    run = true; S = []; out.innerHTML = ''; big.textContent = '3'; beep(880); await new Promise(r => setTimeout(r, 800)); big.textContent = '2'; beep(880); await new Promise(r => setTimeout(r, 800)); big.textContent = '1'; beep(880); await new Promise(r => setTimeout(r, 800));
-    if (!run) return; beep(1320, 0.2); t0 = performance.now(); lastMove = t0; moved = false; tickT();
-    stop = listenMotion(s => { S.push(s); const m = Math.hypot(s.gx, s.gy, s.gz); const k = S.length;
-      if (k > 5) { const prev = S.slice(-6, -1).map(q => Math.hypot(q.gx, q.gy, q.gz)); const dev = Math.abs(m - mean(prev)); if (dev > 0.6) { lastMove = s.t; moved = true; } }
-      if (moved && s.t - lastMove > 2000 && s.t - t0 > 3000) finish(gaitAnalyze(S));
-      if (s.t - t0 > 180000) finish(gaitAnalyze(S)); });
+    run = true; S = []; out.innerHTML = '';
+    const mag = q => Math.hypot(q.gx, q.gy, q.gz);
+    const devOf = (s2) => { const k = S.length; if (k < 6) return 0; const prev = S.slice(-6, -1).map(mag); return Math.abs(mag(s2) - mean(prev)); };
+    const goOn = s2 => { if (moved && s2.t - lastMove > 2000 && s2.t - t0 > 3000) end(); if (s2.t - t0 > 180000) end(); };
+    const end = endFn = () => { if (!moved) { reset(); return; } const r = gaitAnalyze(S); if (r && part === 'mov' && mode === 'sensor') r.dur = (lastMove - t0) / 1000; finish(r); };
+    if (part === 'mov') {
+      let st = 'base', b0 = performance.now(), calm = b0; big.textContent = 'Quieto…'; big.classList.remove('flash');
+      stop = listenMotion(s2 => { S.push(s2); const dv = devOf(s2);
+        if (st === 'base') { if (dv > 0.5) calm = s2.t; if (s2.t - calm > 1000 && s2.t - b0 > 1200) { st = 'ready'; big.textContent = 'LISTO'; big.classList.add('flash'); beep(1320, 0.12); try { navigator.vibrate && navigator.vibrate([400]); } catch (e) { } } return; }
+        if (st === 'ready') { if (dv > 0.8) { st = 'go'; t0 = s2.t; lastMove = s2.t; moved = true; big.classList.remove('flash'); tickT(); } return; }
+        if (dv > 0.6) lastMove = s2.t; goOn(s2); });
+      return;
+    }
+    big.textContent = '3'; beep(880); try { navigator.vibrate && navigator.vibrate(150); } catch (e) { } await new Promise(r => setTimeout(r, 800)); big.textContent = '2'; beep(880); try { navigator.vibrate && navigator.vibrate(150); } catch (e) { } await new Promise(r => setTimeout(r, 800)); big.textContent = '1'; beep(880); try { navigator.vibrate && navigator.vibrate(150); } catch (e) { } await new Promise(r => setTimeout(r, 800));
+    if (!run) return; beep(1320, 0.2); try { navigator.vibrate && navigator.vibrate(500); } catch (e) { } t0 = performance.now(); lastMove = t0; moved = false; tickT();
+    stop = listenMotion(s2 => { S.push(s2); if (devOf(s2) > 0.6) { lastMove = s2.t; moved = true; } goOn(s2); });
   };
-  stopBtn.onclick = () => { if (mode === 'sensor' && run) finish(gaitAnalyze(S)); else if (mode === 'tap' && taps.length) { const dur = (performance.now() - t0) / 1000; const iv = taps.slice(1).map((x, i) => (x - taps[i]) / 1000); const mi = median(iv); finish({ dur, steps: taps.length - 1, cad: mi ? 60 / mi : null, cvStep: iv.length > 3 ? sd(iv) / mean(iv) * 100 : null }); } else reset(); };
+  stopBtn.onclick = () => { if (mode === 'sensor' && run) (endFn ? endFn() : finish(gaitAnalyze(S))); else if (mode === 'tap' && taps.length) { const dur = (performance.now() - t0) / 1000; const iv = taps.slice(1).map((x, i) => (x - taps[i]) / 1000); const mi = median(iv); finish({ dur, steps: taps.length - 1, cad: mi ? 60 / mi : null, cvStep: iv.length > 3 ? sd(iv) / mean(iv) * 100 : null }); } else reset(); };
   tapBtn.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'tap') return; const now = performance.now(); if (!taps.length) { t0 = now; taps.push(now); run = true; tickT(); tapBtn.textContent = 'Toca en cada paso'; beep(1320, 0.05); } else { taps.push(now); tapBtn.textContent = (taps.length - 1) + ' pasos'; } });
-  body.append(modes, h('div', { class: 'lbl mt12' }, 'Prueba'), tests, info, field('Distancia recorrida (m)', dist), big, tapBtn, h('div', { class: 'row mt12' }, startBtn, stopBtn), out);
+  body.append(modes, h('div', { class: 'lbl mt12' }, 'Prueba'), tests, dmc, pc, info, field('Distancia cronometrada (m)', dist), big, tapBtn, h('div', { class: 'row mt12' }, startBtn, stopBtn), out);
   setInfo(); reset();
   modal('Marcha y TUG con el teléfono', body, [{ l: 'Cerrar', v: null }], 'tall').then(() => { run = false; if (stop) stop(); clearInterval(timer); });
 }
@@ -200,10 +215,103 @@ function toolMetro() {
   modal('Metrónomo de claves', body, [{ l: 'Cerrar', v: null }], 'tall').then(() => { on = false; clearInterval(sch); });
 }
 
+/* ---------- repeticiones de pararse de la silla o sentadilla: tiempo y velocidad de cada subida ----------
+   Aceleración lineal proyectada en la vertical (dirección de la gravedad que entrega el sistema).
+   Segmenta cada fase de subida con un integrador con fuga; luego reintegra la subida con velocidad cero al inicio y al final (ZUPT). */
+function repSegments(S) {
+  if (S.length < 30) return [];
+  const N = S.length, T = S.map(q => q.t / 1000), av = new Array(N).fill(0);
+  let gx = S[0].gx, gy = S[0].gy, gz = S[0].gz;
+  for (let i = 0; i < N; i++) { const q = S[i]; let lx, ly, lz, ux, uy, uz;
+    if (q.ax != null && q.ay != null && q.az != null) { lx = q.ax; ly = q.ay; lz = q.az; ux = q.gx - q.ax; uy = q.gy - q.ay; uz = q.gz - q.az; }
+    else { const k = 0.06; gx += k * (q.gx - gx); gy += k * (q.gy - gy); gz += k * (q.gz - gz); ux = gx; uy = gy; uz = gz; lx = q.gx - gx; ly = q.gy - gy; lz = q.gz - gz; }
+    const m = Math.hypot(ux, uy, uz) || 9.81; av[i] = (lx * ux + ly * uy + lz * uz) / m; }
+  const sm = av.map((v, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(N - 1, i + 2); j++) { a += av[j]; n++; } return a / n; });
+  const vl = new Array(N).fill(0); for (let i = 1; i < N; i++) { const dt = Math.min(0.1, T[i] - T[i - 1]); vl[i] = vl[i - 1] * (1 - dt / 1.2) + sm[i] * dt; }
+  const reps = []; let i = 1, prevB = 0;
+  while (i < N - 1) {
+    if (vl[i] > 0.12 && vl[i] >= vl[i - 1] && vl[i] >= vl[i + 1]) {
+      let a = prevB; if (T[i] - T[a] > 4) { for (let r = i; r > a + 10; r--) { let mx = 0; for (let q = r - 10; q <= r; q++) mx = Math.max(mx, Math.abs(sm[q])); if (mx < 0.25 && vl[r] < 0.05) { a = r; break; } } }
+      const v = [0]; let b = a, pkv = 0, pkj = a;
+      for (let j = a + 1; j < N; j++) { const nv = v[v.length - 1] + sm[j] * (T[j] - T[j - 1]); v.push(nv); b = j; if (nv > pkv) { pkv = nv; pkj = j; } if (j > pkj && pkv > 0.1 && (nv <= 0 || T[j] - T[pkj] > 1.5)) break; if (T[j] - T[a] > 6) break; }
+      const W = T[b] - T[a];
+      if (pkv > 0.1 && W > 0.25 && W < 6.5) {
+        const drift = v[v.length - 1]; const vc = v.map((x, k) => x - drift * (T[a + k] - T[a]) / (W || 1));
+        const pk = Math.max(...vc), pi = vc.indexOf(pk); let ia = pi, ib = pi; while (ia > 0 && vc[ia - 1] > 0.05 * pk) ia--; while (ib < vc.length - 1 && vc[ib + 1] > 0.05 * pk) ib++;
+        let dsp = 0; for (let k = ia + 1; k <= ib; k++) dsp += (vc[k] + vc[k - 1]) / 2 * (T[a + k] - T[a + k - 1]);
+        const dur = T[a + ib] - T[a + ia];
+        prevB = b; if (dsp > 0.08 && dur > 0.2) reps.push({ ta: T[a + ia], tb: T[a + ib], peakT: T[a + pi], dur, vmean: dsp / dur, vpk: pk, dsp });
+      }
+      i = b + 1; continue;
+    }
+    i++;
+  }
+  return reps;
+}
+function toolReps() {
+  let kind = 'sts', lim = 'free', part = 'beep', thr = 20, run = false, S = [], stop = null, t0 = 0, timer = null, lastMove = 0, moved = false, nLive = 0, best = 0, st = 'idle';
+  const body = h('div'), out = h('div', { class: 'resbox' }), big = h('div', { class: 'bigt' }, '0'), live = h('div', { class: 'small mut center' });
+  const info = h('div', { class: 'small mt6' });
+  const setInfo = () => { info.textContent = 'Fija el teléfono a la zona lumbar (cinturón o banda elástica) o al esternón con los brazos cruzados. ' + (part === 'mov' ? 'Pulsa Iniciar con el paciente quieto; con "LISTO" dale la señal (en Android vibra). ' : 'Tras 3 pitidos el paciente parte. ') + (lim === '5' ? 'Se detiene solo al terminar la 5.ª repetición y quedar quieto.' : lim === '30' ? 'Se detiene a los 30 s.' : 'Se detiene al quedar quieto 3 s o con Detener.'); };
+  const c1 = chips([['sts', 'Pararse de la silla'], ['sq', 'Sentadilla']], v => kind === v, v => { kind = v; });
+  const c2 = chips([['free', 'Libre'], ['5', '5 repeticiones (5×STS)'], ['30', '30 segundos']], v => lim === v, v => { lim = v; setInfo(); }, 'wrap');
+  const c3 = chips([['beep', '3 pitidos'], ['mov', 'Al empezar a moverse']], v => part === v, v => { part = v; setInfo(); });
+  const c4 = chips([[10, '10 %'], [20, '20 %'], [30, '30 %'], [0, 'Sin aviso']], v => thr === v, v => { thr = v; });
+  const startBtn = h('button', { type: 'button', class: 'btn pr' }, 'Iniciar'), stopBtn = h('button', { type: 'button', class: 'btn' }, 'Detener');
+  const tickT = () => { clearInterval(timer); timer = setInterval(() => { const e = (performance.now() - t0) / 1000; live.textContent = fx(e, 1) + ' s' + (lim === '30' ? ' de 30' : ''); if (lim === '30' && e >= 30) end(); }, 100); };
+  const reset = () => { if (stop) stop(); stop = null; run = false; st = 'idle'; clearInterval(timer); S = []; nLive = 0; best = 0; big.textContent = '0'; big.classList.remove('flash'); live.textContent = 'repeticiones'; };
+  const scan = () => { const R = repSegments(S.filter(q => q.t >= t0 - 300)); if (R.length > nLive) { const r = R[R.length - 1]; nLive = R.length; big.textContent = String(nLive);
+      best = Math.max(best, r.vmean); const loss = best ? (best - r.vmean) / best * 100 : 0;
+      if (thr && nLive > 1 && loss >= thr) { beep(330, 0.35); live.textContent = 'Rep. ' + nLive + ': ' + fx(r.vmean, 2) + ' m/s · pérdida ' + Math.round(loss) + ' %'; } else { beep(1100, 0.05); live.textContent = 'Rep. ' + nLive + ': ' + fx(r.vmean, 2) + ' m/s'; } }
+    return R; };
+  const end = () => {
+    if (!run) return; run = false; clearInterval(timer); if (stop) stop(); stop = null; beep(660, 0.15);
+    let R = repSegments(S.filter(q => q.t >= t0 - 300)); if (lim === '30') R = R.filter(r => r.tb * 1000 <= t0 + 30000 + 150); if (lim === '5') R = R.slice(0, 5);
+    out.innerHTML = '';
+    if (!moved || !R.length) { out.append(h('div', { class: 'dn' }, 'No se detectaron repeticiones. Revisa la fijación del teléfono (bien firme, sin rebotar) y que cada subida sea completa.')); return; }
+    const bv = Math.max(...R.map(r => r.vmean)), last = R[R.length - 1].vmean, vl = Math.round((bv - last) / bv * 100);
+    const tot = lim === '5' ? (lastMove - t0) / 1000 : null;
+    big.textContent = String(R.length); live.textContent = 'repeticiones';
+    out.append(h('b', null, R.length + ' repeticiones' + (tot ? ' · ' + fx(tot, 1) + ' s en total' : '')),
+      h('div', null, 'Velocidad media de subida: mejor ' + fx(bv, 2) + ' m/s · promedio ' + fx(mean(R.map(r => r.vmean)), 2) + ' m/s · última ' + fx(last, 2) + ' m/s'),
+      h('div', null, 'Pérdida de velocidad (mejor → última): ' + vl + ' %'),
+      h('div', { class: 'tblw mt6' }, h('table', { class: 'tbl' }, h('tr', null, h('th', null, '#'), h('th', null, 'Subida (s)'), h('th', null, 'Vel. media (m/s)'), h('th', null, 'Vel. máx.'), h('th', null, 'Ciclo (s)')),
+        R.map((r, k) => h('tr', { class: thr && (bv - r.vmean) / bv * 100 >= thr ? 'wn' : '' }, h('td', null, k + 1), h('td', null, fx(r.dur, 2)), h('td', null, fx(r.vmean, 2)), h('td', null, fx(r.vpk, 2)), h('td', null, k ? fx(r.peakT - R[k - 1].peakT, 2) : '—'))))),
+      h('div', { class: 'small mut mt6' }, 'Velocidad estimada del tronco (no de una barra): útil para comparar repeticiones y sesiones del mismo paciente con el teléfono en el mismo lugar, no como valor absoluto. ' + (tot ? 'Tiempo total desde que empieza a moverse hasta que queda quieto sentado; compáralo con tu cronómetro.' : '')),
+      h('div', { class: 'row mt12' }, lim === '5' && R.length >= 5 ? h('button', { class: 'btn sm pr', onclick: () => { closeTop(); rr(testModal(cur(), '5sts', { pre: { v: String(fx(tot, 1)) }, nota: 'Medido con sensor (velocidad media ' + fx(mean(R.map(r => r.vmean)), 2) + ' m/s, pérdida ' + vl + ' %)' })); } }, 'Registrar como 5×STS') : null,
+        lim === '30' && TESTS.sts30 ? h('button', { class: 'btn sm pr', onclick: () => { closeTop(); rr(testModal(cur(), 'sts30', { pre: { v: String(R.length) }, nota: 'Contado con sensor' })); } }, 'Registrar como 30 s') : null));
+  };
+  startBtn.onclick = async () => {
+    if (run) return; const pm = await motionPerm();
+    if (pm !== 'ok') { out.innerHTML = ''; out.append(h('div', { class: 'dn' }, pm === 'denied' ? 'Permiso de movimiento denegado. En iPhone: Ajustes > Safari > Movimiento y orientación.' : 'Este dispositivo no entrega datos de acelerómetro.')); return; }
+    reset(); run = true; out.innerHTML = '';
+    const mag = q => Math.hypot(q.gx, q.gy, q.gz); const devOf = q => { const k = S.length; if (k < 6) return 0; return Math.abs(mag(q) - mean(S.slice(-6, -1).map(mag))); };
+    const go = q => { st = 'go'; t0 = q ? q.t : performance.now(); lastMove = t0; moved = !!q; big.classList.remove('flash'); big.textContent = '0'; tickT(); };
+    let b0 = performance.now(), calm = b0, k = 0;
+    stop = listenMotion(q => { S.push(q); const dv = devOf(q);
+      if (st === 'base') { if (dv > 0.5) calm = q.t; if (q.t - calm > 1000 && q.t - b0 > 1200) { st = 'ready'; big.textContent = 'LISTO'; big.classList.add('flash'); beep(1320, 0.12); try { navigator.vibrate && navigator.vibrate([400]); } catch (e) { } } return; }
+      if (st === 'ready') { const w0 = S.slice(-20).map(mag); if (dv > 0.8 || (w0.length >= 20 && sd(w0) > 0.3)) go(q); return; }
+      if (st !== 'go') return;
+      const w = S.slice(-30).map(mag); if (dv > 0.6 || (w.length >= 20 && sd(w) > 0.15)) { lastMove = q.t; moved = true; }
+      if (++k % 8 === 0) { const R = scan(); if (lim === '5' && R.length >= 5 && q.t - lastMove > 1200) end(); }
+      if (lim !== '30' && moved && q.t - lastMove > 3000) end();
+      if (q.t - t0 > 300000) end(); });
+    if (part === 'mov') { st = 'base'; big.textContent = 'Quieto…'; return; }
+    st = 'count'; big.textContent = '3'; beep(880); await new Promise(r => setTimeout(r, 800)); big.textContent = '2'; beep(880); await new Promise(r => setTimeout(r, 800)); big.textContent = '1'; beep(880); await new Promise(r => setTimeout(r, 800));
+    if (!run) return; beep(1320, 0.2); try { navigator.vibrate && navigator.vibrate(500); } catch (e) { } go(null);
+  };
+  stopBtn.onclick = () => { if (run && st === 'go') end(); else reset(); };
+  body.append(h('div', { class: 'lbl' }, 'Ejercicio'), c1, h('div', { class: 'lbl mt12' }, 'Duración'), c2, h('div', { class: 'lbl mt12' }, 'Partida'), c3,
+    h('div', { class: 'lbl mt12' }, 'Avisar con un tono grave si la velocidad cae'), c4, info, big, live, h('div', { class: 'row mt12' }, startBtn, stopBtn), out);
+  setInfo(); reset();
+  modal('Sentadillas y pararse de la silla', body, [{ l: 'Cerrar', v: null }], 'tall').then(() => { run = false; if (stop) stop(); clearInterval(timer); });
+}
+
 function toolsCard() {
   const b = (i, t, s, f) => h('button', { class: 'tool', onclick: f }, h('span', { class: 'ti' }, i), h('span', { class: 'grow' }, h('b', null, t), h('span', { class: 'small mut' }, s)));
   return h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Herramientas con el teléfono'),
     b('🚶', 'Marcha y TUG', 'Tiempo, pasos, cadencia y velocidad', toolGait), b('👆', 'Golpeteo de dedos', 'Velocidad, ritmo y decremento por mano', toolTap),
+    b('🪑', 'Sentadillas y pararse de la silla', 'Repeticiones, tiempo y velocidad de cada subida', toolReps),
     b('〰️', 'Temblor', 'Frecuencia (Hz) y amplitud', toolTremor), b('🎵', 'Metrónomo de claves', 'Desde la cadencia medida ±10 %', toolMetro),
     b('⏱️', 'Temporizador de series', 'Trabajo, descanso y series con aviso sonoro', () => toolInterval()),
     h('div', { class: 'small mut mt6' }, 'Medidas complementarias: no reemplazan los tests validados.'));
