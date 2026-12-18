@@ -15,6 +15,7 @@ const PICTG = (() => {
   const sitFig = (x, o) => { o = o || {}; return Hd(x + 1, 24) + B(`${x + 1},32`, `${x},60`) + B(`${x},60`, `${x + 18},61`, `${x + 18},90`, `${x + 24},90`) + (o.arm || B(`${x + 1},35`, `${x + 6},48`, `${x + 14},56`)); };
   const P = {
     walk: () => G() + walkFig() + Ar(74, 20, 92, 20),
+    sway: () => G() + Pr('72,50', '96,50') + Ln(92, 50, 92, 92) + Hd(58, 20) + B('54,27', '38,52') + B('38,52', '45,71', '42,91', '52,91') + B('53,30', '64,40', '74,46') + Ar(50, 6, 30, 6) + Ar(50, 6, 72, 6),
     backward: () => G() + walkFig(0, true) + Ar(70, 22, 92, 22) + `<text x="81" y="14" class="pt">atrás</text>`,
     side: () => G() + Hd(50, 13) + B('50,21', '50,50') + B('50,25', '40,40', '38,52') + B('50,25', '60,40', '62,52') + B('50,50', '40,70', '34,90', '28,90') + B('50,50', '58,70', '60,90', '66,90') + Ar(20, 30, 6, 30) + Ar(80, 30, 94, 30),
     turn: () => G() + stand() + B('50,26', '40,38', '36,50') + B('50,26', '60,38', '64,50') + `<path d="M28 60 Q16 48 26 34" class="pa"/>` + Ar(24, 38, 27, 32) + `<path d="M72 34 Q84 48 74 62" class="pa"/>` + Ar(76, 58, 73, 64) + `<ellipse cx="50" cy="91" rx="20" ry="4" class="pd"/>`,
@@ -105,7 +106,7 @@ const PICTG = (() => {
 })();
 const PICT_MAP = { aer1: 'bike', aer2: 'armcrank', aer3: 'walk', aer4: 'step', aer5: 'bike', aer6: 'sit', aer7: 'treadmill', aer8: 'wheelchair',
   mar1: 'walk', mar2: 'obstacle', mar3: 'obstacle', mar4: 'backward', mar5: 'side', mar6: 'obstacle', mar7: 'turn', mar8: 'metro', mar9: 'lines', mar10: 'walk', mar11: 'stairs', mar12: 'walk', mar13: 'parallel', mar14: 'carry', mar15: 'obstacle', mar16: 'treadmill', mar17: 'walk', mar18: 'step', mar19: 'step',
-  eq1: 'sit', eq2: 'ballsit', eq3: 'tandem', eq4: 'oneleg', eq5: 'weightshift', eq6: 'standreach', eq7: 'foam', eq8: 'weightshift', eq9: 'perturb', eq10: 'ball', eq11: 'pickup', eq12: 'floor', eq13: 'kneel', eq14: 'taichi',
+  eq1: 'sit', eq2: 'ballsit', eq3: 'tandem', eq4: 'oneleg', eq5: 'weightshift', eq6: 'standreach', eq7: 'foam', eq8: 'sway', eq9: 'perturb', eq10: 'ball', eq11: 'pickup', eq12: 'floor', eq13: 'kneel', eq14: 'taichi',
   tr1: 'roll', tr2: 'supsit', tr3: 'sitstand', tr4: 'sitstand', tr5: 'transfer', tr6: 'sit', tr7: 'transfer', tr8: 'transfer',
   fu1: 'squat', fu2: 'sitstand', fu3: 'sitstand', fu4: 'bridge', fu5: 'hipabd', fu6: 'heelraise', fu7: 'dorsi', fu8: 'kneeext', fu9: 'step', fu10: 'squat', fu11: 'bandrow', fu12: 'wallpush', fu13: 'curl', fu14: 'chairpush', fu15: 'bandrow', fu16: 'plankc', fu17: 'trunkrot',
   ee1: 'table', ee2: 'table', ee3: 'table', ee4: 'table', ee5: 'fine', ee6: 'fine', ee7: 'fine', ee8: 'table', ee9: 'table', ee10: 'fine', ee11: 'weightbear', ee12: 'fine', ee13: 'weightbear', ee14: 'fine', ee15: 'fine', ee16: 'table', ee17: 'carry', ee18: 'table', ee19: 'mirror', ee20: 'imagery', ee21: 'write', ee22: 'shoulderaa', ee23: 'fine', ee24: 'fine', ee25: 'fine',

@@ -1,0 +1,1 @@
+NeuroKine versión 1.22.1 (18 de diciembre de 2026): la tabla de semanas del PDF es opcional. Si en Ajustes, abajo, no dice v1.22.1, toca Buscar actualización.

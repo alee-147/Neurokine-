@@ -3,8 +3,8 @@
 let HP = null; const HP_K = 'nk_casa_draft', HH_K = 'nk_casa_hist';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, sg: true, es: ['d'], ez: {}, cm: [], cmm: 's', cq: {}, lp: '180/110', sp: '88', rt: '', pt: '', av: true, k: [], ed: [], tz: {}, ev: {}, x: [] }, o || {});
-function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); if (!Array.isArray(HP.es)) HP.es = ['d']; if (HP.sg == null) HP.sg = true; if (!HP.ez) HP.ez = {}; if (!Array.isArray(HP.cm)) HP.cm = []; if (!HP.lp) HP.lp = '180/110'; if (!HP.sp) HP.sp = '88'; if (!HP.cmm) HP.cmm = 's'; if (!HP.cq) HP.cq = {}; if (HP.av == null) HP.av = true; if (!HP.k) HP.k = []; if (!HP.ed) HP.ed = []; if (!HP.tz) HP.tz = {}; if (!HP.ev) HP.ev = {}; return HP; }
+const hpNew = o => Object.assign({ n: '', f: today(), c: '', pr: CFG.prof || '', ce: CFG.centro || '', fr: CASA_FREC[0], du: CASA_DUR[1], in: CASA_INT[0], no: '', vr: true, sg: true, es: ['d'], ez: {}, cm: [], cmm: 's', cq: {}, lp: '180/110', sp: '88', rt: '', pt: '', av: true, rg: true, k: [], ed: [], tz: {}, ev: {}, x: [] }, o || {});
+function hpGet() { if (!HP) HP = lsGet(HP_K, null) || hpNew(); if (!Array.isArray(HP.es)) HP.es = ['d']; if (HP.sg == null) HP.sg = true; if (!HP.ez) HP.ez = {}; if (!Array.isArray(HP.cm)) HP.cm = []; if (!HP.lp) HP.lp = '180/110'; if (!HP.sp) HP.sp = '88'; if (!HP.cmm) HP.cmm = 's'; if (!HP.cq) HP.cq = {}; if (HP.av == null) HP.av = true; if (HP.rg == null) HP.rg = true; if (!HP.k) HP.k = []; if (!HP.ed) HP.ed = []; if (!HP.tz) HP.tz = {}; if (!HP.ev) HP.ev = {}; return HP; }
 const hpSave = () => lsSet(HP_K, HP);
 function openHomePlan(ids, name, p) {
   HP = hpNew({ n: name || '', x: [...new Set(ids)].filter(id => CASA[id]).map(id => ({ id, d: '', o: '' })), pid: p ? p.id : '', pt: p ? patOf(p).id : '' }); RQ.pt = null; RQ.obj = ''; hpSave(); go('casa');
@@ -24,7 +24,7 @@ const pdfName = (pre, nm) => pre + (nm ? '-' + nm.normalize('NFD').replace(/[̀-
 /* entrega de PDF: compartir, descargar o abrir; sin depender del diálogo de impresión */
 function pdfModal(blob, name, fallback) {
   const D = NKP.deliver(blob, name);
-  const b = h('div', null, h('p', { class: 'mt0' }, 'Archivo listo (' + Math.round(D.size / 1024) + ' KB).'),
+  const b = h('div', null, h('p', { class: 'mt0' }, 'Archivo listo: ' + (NKP.pages() ? NKP.pages() + ' página' + (NKP.pages() > 1 ? 's' : '') + ' · ' : '') + Math.round(D.size / 1024) + ' KB.'),
     h('div', { class: 'chips col' },
       D.canShare ? h('button', { class: 'btn pr full', onclick: D.share }, 'Compartir o guardar (impresora, Archivos, Drive…)') : null,
       h('button', { class: 'btn full' + (D.canShare ? '' : ' pr'), onclick: D.dl }, 'Descargar PDF'),
@@ -36,7 +36,7 @@ function pdfModal(blob, name, fallback) {
 async function hpPdf(pl) {
   if (!pl.x.length) { toast('Agrega al menos un ejercicio'); return; }
   toast('Generando PDF…');
-  try { const logo = await NKP.imgPng('icon-192.png'); const url = homeBaseOk() ? await homeUrl(pl) : ''; const blob = await NKP.planPdf(pl, { logo, url });
+  try { const logo = await NKP.imgPng('icon-192.png'); const url = homeBaseOk() ? await homeUrl(pl) : ''; const blob = await NKP.planPdf(pl, Object.assign({ logo, url }, CFG.prn || {}));
     hpHist(pl); pdfModal(blob, pdfName('ejercicios-casa', pl.n), () => hpPrint(pl));
   } catch (e) { console.error(e); modal('No se pudo crear el PDF', h('p', null, (e && e.message) || 'Error desconocido', h('br'), 'Puedes usar la impresión del navegador.'), [{ l: 'Cerrar', v: null }, { l: 'Imprimir', c: 'pr', v: () => { hpPrint(pl); return true; } }]); }
 }
@@ -149,7 +149,7 @@ function vCasa(app) {
       h('div', { class: 'grow' }, h('div', { class: 'nm' }, (r.own ? '★ ' : '') + r.n), h('div', { class: 'mt' }, [RQ.pt && k === 1 ? pn(r.pat) : (!RQ.pt ? pn(r.pat) : ''), r.obj, rutLv(r), r.x.length + ' ejercicios'].filter(Boolean).join(' · '))),
       h('span', { class: 'tag' + (r.own ? '' : ' mu') }, r.own ? 'Mía' : 'Base'))));
     rc.append(h('div', { class: 'row mt12' },
-      h('button', { class: 'btn sm', onclick: () => rutSave() }, pl.rt && rutOwn().some(x => x.id === pl.rt) ? 'Guardar cambios de la rutina' : 'Guardar plan como rutina'),
+      h('button', { class: 'btn sm', onclick: () => rutSave() }, 'Guardar plan como rutina'),
       rutOwn().length ? h('button', { class: 'btn sm', onclick: () => { rutFile(rutOwn(), 'neurokine-rutinas-' + today() + '.json'); toast(rutOwn().length + ' rutinas exportadas'); } }, 'Exportar mis rutinas') : null,
       h('button', { class: 'btn sm', onclick: () => { const i = h('input', { type: 'file', accept: '.json,application/json' }); i.onchange = async () => { try { const j = JSON.parse(await i.files[0].text()); const list = j.app === 'neurokine-rutinas' ? j.rutinas : j.rut; if (!Array.isArray(list)) throw new Error('El archivo no tiene rutinas de NeuroKine'); toast(rutMerge(list) + ' rutinas importadas'); drawRut(); } catch (e) { toast(e.message || 'Archivo no válido'); } }; i.click(); } }, 'Importar')),
       h('div', { class: 'small mut mt6' }, 'Tus rutinas quedan en este dispositivo y en el respaldo. Para pasarlas a otro equipo: Exportar e Importar.'));
@@ -181,21 +181,24 @@ function vCasa(app) {
     if (!pl.x.length) { toast('Plan vacío'); return; }
     const own = rutOwn(); const ex = own.find(x => x.id === pl.rt);
     const base = ex || CASA_RUT.find(x => x.id === pl.rt) || {};
-    const o = { n: ex ? ex.n : (base.n ? base.n + ' (mi versión)' : ''), pat: base.pat || pl.pt || '', obj: base.obj || '', a: String((base.lv || [0, 5])[0]), b: String((base.lv || [0, 5])[1]), nota: base.nota || '', no: !!pl.no, mode: ex ? 'upd' : 'new' };
+    const o = { n: ex ? ex.n + ' (2)' : (base.n ? base.n + ' (mi versión)' : ''), pat: base.pat || pl.pt || '', obj: base.obj || '', a: String((base.lv || [0, 5])[0]), b: String((base.lv || [0, 5])[1]), nota: base.nota || '', no: !!pl.no, mode: 'new' };
     const sp = h('select', null, h('option', { value: '' }, 'General (varias patologías)'), PATS.filter(x => x.id !== 'otra').map(x => h('option', { value: x.id }, x.n.split(' (')[0]))); sp.value = o.pat; sp.onchange = () => { o.pat = sp.value; };
     const lvs = k => { const e = h('select', null, NIVELES.map((n, i) => h('option', { value: String(i) }, n))); e.value = o[k]; e.onchange = () => { o[k] = e.value; }; return e; };
     const oi = inp(o, 'obj', { placeholder: 'Ej.: Equilibrio y caídas', list: 'objl' });
     const ta = h('textarea', { rows: 4, class: 'full', placeholder: 'Criterios de uso, progresión, precauciones…' }, o.nota); ta.oninput = () => { o.nota = ta.value; };
     const cb = h('input', { type: 'checkbox' }); cb.checked = o.no; cb.onchange = () => { o.no = cb.checked; };
-    const b = h('div', null, field('Nombre de la rutina', inp(o, 'n', { placeholder: 'Ej.: Parkinson: equilibrio nivel 3' })), field('Patología', sp),
+    const nIn = inp(o, 'n', { placeholder: 'Ej.: Parkinson: equilibrio nivel 3' });
+    const b = h('div', null, field('Nombre de la rutina', nIn), field('Patología', sp),
       field('Objetivo', oi), h('datalist', { id: 'objl' }, OBJS.map(x => h('option', { value: x }))),
       h('div', { class: 'grid2' }, field('Nivel desde', lvs('a')), field('Nivel hasta', lvs('b'))),
       field('Nota para el profesional (no se imprime)', ta),
       pl.no ? h('label', { class: 'row small' }, cb, 'Incluir las indicaciones generales al paciente') : null,
-      ex ? h('div', { class: 'mt6' }, chips([['upd', 'Actualizar "' + ex.n + '"'], ['new', 'Guardar como nueva']], v => o.mode === v, v => { o.mode = v; }, 'wrap')) : null,
+      ex ? h('div', { class: 'mt6' }, h('div', { class: 'lbl' }, 'Este plan viene de tu rutina "' + ex.n + '"'), chips([['new', 'Guardar como rutina nueva (conserva la original)'], ['upd', 'Reemplazar la original']], v => o.mode === v, v => { o.mode = v; if (v === 'upd' && o.n === ex.n + ' (2)') o.n = ex.n; if (v === 'new' && o.n === ex.n) o.n = ex.n + ' (2)'; nIn.value = o.n; }, 'wrap')) : null,
       h('div', { class: 'small mut mt6' }, 'Se guardan los ejercicios con su dosis y nota, la frecuencia, la duración, la intensidad, las escalas y las zonas. No se guardan el nombre, las fechas ni las comorbilidades del paciente. Revisa que las notas de los ejercicios no tengan datos personales.'));
     const r = await modal(ex ? 'Guardar rutina' : 'Guardar como rutina', b, [{ l: 'Cancelar', v: null }, { l: 'Guardar', c: 'pr', v: true }]);
     if (!r || !o.n.trim()) { if (r) toast('Falta el nombre'); return; }
+    if (ex && o.mode === 'upd' && !(await ask('Reemplazar rutina', 'Se reemplazará "' + ex.n + '" con los ejercicios y la dosis de este plan. La versión anterior no se puede recuperar.', 'Reemplazar', true))) return;
+    if (ex && o.mode === 'new' && o.n.trim() === ex.n) o.n = ex.n + ' (2)';
     let a = +o.a, z = +o.b; if (z < a) [a, z] = [z, a];
     const R2 = { id: o.mode === 'upd' && ex ? ex.id : 'u' + Date.now(), n: o.n.trim(), pat: o.pat, obj: o.obj.trim(), lv: [a, z], x: pl.x.map(e => ({ id: e.id, d: e.d || '', o: e.o || '' })), fr: pl.fr, du: pl.du, in: pl.in, no: o.no ? pl.no : '', es: pl.es.slice(), ez: JSON.parse(JSON.stringify(pl.ez || {})), sg: pl.sg, nota: o.nota.trim() };
     const L = rutOwn(); const i = L.findIndex(x => x.id === R2.id); if (i >= 0) L[i] = R2; else L.push(R2); CFG.casaRut = L; saveCfg();
@@ -280,11 +283,12 @@ function vCasa(app) {
   si.oninput = () => { HQ.q = si.value; drawCat(); }; ds.onchange = () => { HQ.dom = ds.value; drawCat(); };
   /* indicaciones */
   const pick = (k, opts, lab) => { const other = h('input', { value: opts.includes(pl[k]) ? '' : pl[k], placeholder: 'Otro (escribe)' }); other.oninput = () => { pl[k] = other.value; sv(); cg.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); };
-    const cg = chips(opts, v => pl[k] === v, v => { pl[k] = v; other.value = ''; sv(); }, 'wrap'); return h('div', null, h('div', { class: 'lbl mt12' }, lab), cg, other); };
+    const cg = chips(opts.map(x => [x, x]).concat(k === 'du' ? [['', 'No indicar']] : []), v => pl[k] === v, v => { pl[k] = v; other.value = ''; sv(); }, 'wrap'); return h('div', null, h('div', { class: 'lbl mt12' }, lab), cg, other); };
   const noT = h('textarea', { rows: 3, placeholder: 'Indicación general (opcional). Ej.: Haga los ejercicios después de tomar sus medicamentos.' }, pl.no || ''); noT.oninput = () => { pl.no = noT.value; sv(); };
   m.append(h('div', { class: 'card mt12' }, h('div', { class: 'ct' }, 'Indicaciones'), pick('fr', CASA_FREC, 'Frecuencia'), pick('du', CASA_DUR, 'Duración'), pick('in', CASA_INT, 'Intensidad'),
     h('div', { class: 'lbl mt12' }, 'Nota general'), noT,
     h('label', { class: 'row mt12' }, inp(pl, 'vr', { type: 'checkbox' }, sv), 'Incluir "más fácil" y "más difícil" en cada ejercicio'),
+    h('label', { class: 'row mt6' }, inp(pl, 'rg', { type: 'checkbox' }, sv), 'Incluir la tabla de semanas para marcar los días (si no eliges el "Registro diario" en las escalas)'),
     h('label', { class: 'row mt6' }, inp(pl, 'av', { type: 'checkbox' }, () => { if (pl.av) pl.vr = true; sv(); render(); }), 'Incluir "Cómo avanzar por su cuenta" (para seguir sin controles)'),
     h('div', { class: 'grid2 mt6' }, field('Profesional', inp(pl, 'pr', { placeholder: 'Klgo. Nombre' }, sv)), field('Centro', inp(pl, 'ce', { placeholder: 'Opcional' }, sv)))));
   /* seguridad y automonitoreo */
@@ -337,7 +341,7 @@ function vCasa(app) {
     return modal('Caídas: láminas con imágenes', body, [{ l: 'Cerrar', v: true }], 'tall'); };
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Caídas: láminas con imágenes'), h('div', { class: 'small mut' }, 'Pasos con dibujos y poco texto para el paciente y el cuidador. Se agregan al PDF y a la página del QR.'), edBox,
     h('div', { class: 'row mt6' }, h('button', { class: 'btn sm', onclick: () => edView() }, 'Ver las láminas'),
-      h('button', { class: 'btn sm', onclick: async () => { const ks = pl.ed.length ? pl.ed : EDU_ORD; toast('Preparando PDF…'); try { const blob = await NKP.eduPdf(ks, { logo: await NKP.imgPng('icon-192.png'), pr: pl.pr, ce: pl.ce }); pdfModal(blob, pdfName('caidas-que-hacer', '')); } catch (e) { toast('No se pudo crear el PDF'); } } }, 'PDF solo de las láminas'))));
+      h('button', { class: 'btn sm', onclick: async () => { const ks = pl.ed.length ? pl.ed : EDU_ORD; toast('Preparando PDF…'); try { const blob = await NKP.eduPdf(ks, Object.assign({ logo: await NKP.imgPng('icon-192.png'), pr: pl.pr, ce: pl.ce }, CFG.prn || {})); pdfModal(blob, pdfName('caidas-que-hacer', '')); } catch (e) { toast('No se pudo crear el PDF'); } } }, 'PDF solo de las láminas'))));
   drawEd();
   const EL = { d: 'Dolor 0–10', b: 'Borg 6–20', c: 'Borg modificada 0–10', m: 'Mareo 0–10', f: 'Cansancio 0–10', h: 'Prueba del habla', r: 'Registro diario' };
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Seguridad y automonitoreo'),
@@ -349,7 +353,11 @@ function vCasa(app) {
     h('button', { class: 'btn sm mt6', onclick: () => escPreview() }, 'Ver cómo se explican'),
     h('div', { class: 'small mut mt6' }, 'Las escalas de Borg se presentan con descripciones simples redactadas para pacientes, no con las anclas verbales oficiales (protegidas por derechos de autor). Si tu centro tiene la versión oficial con licencia, puedes entregarla impresa junto al plan.')));
   /* entregar */
+  const PR = CFG.prn || (CFG.prn = { bn: false, lg: false, cp: false });
+  const prChips = chips([['bn', 'Blanco y negro'], ['lg', 'Letra más grande'], ['cp', 'Compacto (menos páginas)']], k => !!PR[k], k => { PR[k] = !PR[k]; CFG.prn = PR; saveCfg(); }, 'wrap');
   m.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Entregar al paciente'),
+    h('div', { class: 'lbl' }, 'Impresión del PDF (queda guardada para los próximos planes)'), prChips,
+    h('div', { class: 'small mut mb8' }, 'Con "Blanco y negro", el PDF que abres en pantalla se ve igual a como saldrá impreso. "Compacto" achica los dibujos y quita las casillas por ejercicio (queda la tabla de registro). Para menos páginas, también puedes desmarcar secciones (guía de seguridad, escalas, cuidador, láminas).'),
     h('div', { class: 'grid2' }, h('button', { class: 'btn pr', onclick: () => hpQR(pl) }, '▦ Mostrar QR'), h('button', { class: 'btn pr', onclick: () => hpPdf(pl) }, '📄 PDF para imprimir')),
     h('div', { class: 'row mt6' }, h('button', { class: 'btn sm', onclick: () => { const t = NKP.planText(pl); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Texto copiado'), () => modal('Texto', h('textarea', { rows: 14, class: 'full' }, t), [{ l: 'Cerrar', v: true }])); } }, 'Copiar texto'),
       h('button', { class: 'btn sm', onclick: () => rutSave() }, 'Guardar como rutina'),

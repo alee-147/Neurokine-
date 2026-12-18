@@ -210,7 +210,7 @@ const CASA_PL = [
   { id: 'nv4', n: 'Nivel independiente y comunidad', x: ['mar17', 'hl1', 'st4', 'eq4', 'hl3', 'dt1', 'mar3'] }
 ];
 const CASA_FREC = ['Todos los días', '5 días a la semana', '3 días a la semana (día por medio)', '2 veces al día'];
-const CASA_DUR = ['Por 2 semanas', 'Por 4 semanas', 'Por 6 semanas', 'Hasta su próximo control'];
+const CASA_DUR = ['Por 2 semanas', 'Por 4 semanas', 'Por 6 semanas', 'Hasta su próximo control', 'De forma permanente, como parte de su rutina'];
 const CASA_INT = ['Esfuerzo moderado: puede hablar, pero no cantar', 'Esfuerzo suave: puede conversar sin problema', 'Hasta sentir cansancio en el músculo, sin dolor', 'Sin dolor: se permite una molestia leve si pasa en minutos'];
 const CASA_ALTO = 'Deténgase y consulte si siente dolor en el pecho, falta de aire que no pasa con el descanso, mareo fuerte, palpitaciones o un dolor que aumenta. Llame al 131 (SAMU) si aparece de golpe: cara desviada, brazo o pierna débil, dificultad para hablar o para ver, o pérdida de conocimiento.';
 

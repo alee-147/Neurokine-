@@ -61,11 +61,12 @@ const NKP = (() => {
     });
   }
   const pcache = {};
-  async function pictPng(id) {
-    if (id in pcache) return pcache[id];
-    const s = typeof pictSVG === 'function' ? pictSVG(id) : ''; if (!s) return (pcache[id] = null);
-    const svg = s.replace(/<svg([^>]*)>/, `<svg$1 xmlns="http://www.w3.org/2000/svg" width="300" height="300"><style>${PCSS}</style><rect x="0" y="0" width="100" height="100" rx="10" fill="#f3effa"/>`);
-    return (pcache[id] = await svgPng(svg, 300, 300));
+  const bnSvg = s => s.replace(/#4b2a86/gi, '#000000').replace(/#0f766e/gi, '#4a4a4a').replace(/#e8710a/gi, '#4a4a4a').replace(/#f59c3a/gi, '#7a7a7a').replace(/#c62828/gi, '#000000').replace(/#8a84a6/gi, '#5a5a5a').replace(/#(f3effa|f6f3fb|efe9f8|e9e4f5)/gi, '#ffffff').replace(/#cfe3ff/gi, '#e2e2e2');
+  async function pictPng(id, bn) {
+    const ck = id + (bn ? '|bn' : ''); if (ck in pcache) return pcache[ck];
+    const s = typeof pictSVG === 'function' ? pictSVG(id) : ''; if (!s) return (pcache[ck] = null);
+    let svg = s.replace(/<svg([^>]*)>/, `<svg$1 xmlns="http://www.w3.org/2000/svg" width="450" height="450"><style>${PCSS}</style><rect x="0" y="0" width="100" height="100" rx="10" fill="#f3effa"${bn ? ' stroke="#9a9a9a" stroke-width="1"' : ''}/>`); if (bn) svg = bnSvg(svg);
+    return (pcache[ck] = await svgPng(svg, 450, 450));
   }
   function imgPng(src) { return new Promise(res => { const i = new Image(); i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); res(c.toDataURL('image/png')); } catch (e) { res(null); } }; i.onerror = () => res(null); i.src = src; }); }
   /* ---------- carga perezosa de jsPDF ---------- */
@@ -80,15 +81,17 @@ const NKP = (() => {
   const clean = s => String(s == null ? '' : s).replace(/[≥≤→←↔≈−‑✓✗Δμ⁄  ​]/g, c => MAP[c]).replace(/[\u{1F000}-\u{1FFFF}☀-➿⏰-⏿️]/gu, '').replace(/[^\x00-\xFF–—‘’“”•…€]/g, '');
   /* ---------- motor de documento ---------- */
   const ecol = (v, a, b) => typeof escCol === 'function' ? escCol(v, a, b) : [120, 120, 120];
-  const COL = { ac: [75, 42, 134], te: [15, 118, 110], mu: [91, 100, 120], dn: [180, 35, 24], bx: [243, 239, 250], wn: [255, 244, 214], ln: [210, 214, 224] };
+  const COL0 = { ac: [75, 42, 134], te: [15, 118, 110], mu: [91, 100, 120], dn: [180, 35, 24], bx: [243, 239, 250], wn: [255, 244, 214], ln: [210, 214, 224] };
+  const COLBN = { ac: [0, 0, 0], te: [0, 0, 0], mu: [55, 55, 55], dn: [0, 0, 0], bx: [244, 244, 244], wn: [238, 238, 238], ln: [140, 140, 140] };
+  let lastPages = 0;
   async function build(blocks, o) {
-    o = o || {}; const JS = await loadPdf(o.base);
+    o = o || {}; const JS = await loadPdf(o.base); const COL = o.bn ? COLBN : COL0; const F = o.lg ? 1.15 : 1;
     const doc = new JS({ unit: 'mm', format: 'a4', compress: true }); const W = 210, H = 297, M = 14, CW = W - 2 * M; let y = M;
     doc.setProperties({ title: clean(o.title || 'NeuroKine'), creator: 'NeuroKine' });
-    const font = (sz, st, c) => { doc.setFont('helvetica', st || 'normal'); doc.setFontSize(sz); doc.setTextColor(...(c || [20, 24, 36])); };
-    const lh = sz => sz * 0.3528 * 1.25;
+    const font = (sz, st, c) => { doc.setFont('helvetica', st || 'normal'); doc.setFontSize(sz * F); doc.setTextColor(...(o.bn && c ? c.map(v => Math.min(v, 60)) : (c || [20, 24, 36]))); };
+    const lh = sz => sz * F * 0.3528 * 1.25;
     const room = hh => { if (y + hh > H - M - 6) { doc.addPage(); y = M; return true; } return false; };
-    const wrap = (s, w, sz) => { doc.setFontSize(sz); return doc.splitTextToSize(clean(s), w); };
+    const wrap = (s, w, sz) => { doc.setFontSize(sz * F); return doc.splitTextToSize(clean(s), w); };
     const text = (s, x, w, sz, st, c, gap) => { font(sz, st, c); const L = wrap(s, w, sz); L.forEach(l => { room(lh(sz)); doc.text(l, x, y + lh(sz) * 0.8); y += lh(sz); }); y += gap == null ? 1 : gap; };
     /* texto con etiqueta en negrita al inicio */
     const rich = (k, v, x, w, sz) => {
@@ -107,6 +110,10 @@ const NKP = (() => {
         font(17, 'bold', COL.ac); const L = wrap(b.s, rw, 17); L.forEach((l, i) => doc.text(l, tx, y + 6 + i * lh(17)));
         let yy = y + 6 + L.length * lh(17) - 1.5;
         (b.sub || []).filter(Boolean).forEach(s => { font(10, 'normal', COL.mu); wrap(s, rw, 10).forEach(l => { doc.text(l, tx, yy + 3); yy += lh(10); }); });
+        if (b.ind && b.ind.length) { yy += 1.5; const iw = b.qr ? CW - 44 : CW; const ix = M;
+          b.ind.forEach(([k, v]) => { if (!v) return; if (k) { font(10, 'bold', COL.ac); const kw = doc.getTextWidth(clean(k) + ' '); font(10, 'normal'); const first = wrap(v, iw - kw, 10); const rest = first.length > 1 ? wrap(first.slice(1).join(' '), iw, 10) : [];
+              font(10, 'bold', COL.ac); doc.text(clean(k), ix, yy + 3); font(10, 'normal'); doc.text(first[0] || '', ix + kw, yy + 3); yy += lh(10); rest.forEach(l => { doc.text(l, ix, yy + 3); yy += lh(10); }); }
+            else { font(10, 'normal'); wrap(v, iw, 10).forEach(l => { doc.text(l, ix, yy + 3); yy += lh(10); }); } }); yy += 1; }
         if (b.qr) { const q = qr(b.qr, 'M'), n = q.getModuleCount(), sz = 38, cs = sz / n, qx = W - M - sz, qy = y; doc.setFillColor(0, 0, 0);
           for (let r = 0; r < n; r++) { let c = 0; while (c < n) { if (q.isDark(r, c)) { const s = c; while (c < n && q.isDark(r, c)) c++; doc.rect(qx + s * cs, qy + r * cs, (c - s) * cs + 0.02, cs + 0.02, 'F'); } else c++; } }
           font(7.5, 'normal', COL.mu); doc.text(wrap(b.qrCap || 'Escanee con la cámara del celular', sz + 4, 7.5), qx + sz / 2, qy + sz + 3, { align: 'center' });
@@ -125,7 +132,7 @@ const NKP = (() => {
         font(sz, 'normal', b.c === 'wn' ? [80, 60, 0] : null); L.forEach(l => { doc.text(l, M + pad, yy + lh(sz) * 0.8); yy += lh(sz); }); y += hh + 3; continue;
       }
       if (b.t === 'ex') {
-        const IW = 30, tx = M + IW + 4, tw = CW - IW - 4, sz = 10.5;
+        const IW = b.iw || 30, tx = M + IW + 4, tw = CW - IW - 4, sz = 10.5;
         /* altura estimada para no cortar el encabezado de la ficha */
         let est = wrap((b.i ? b.i + '. ' : '') + b.n, tw, 12.5).length * lh(12.5) + 1; (b.rows || []).forEach(([k, v]) => { if (v) est += wrap(k + ' ' + v, tw, sz).length * lh(sz) + 0.8; });
         if (b.steps && b.steps.length) { est += lh(sz) + 1; b.steps.forEach(s => { est += wrap(s, tw - 5, sz).length * lh(sz) + 0.5; }); }
@@ -142,7 +149,7 @@ const NKP = (() => {
         rows.slice(2).forEach(([k, v]) => put(k, v));
         if (b.box) { const L = wrap(b.box, tw - 6, 9.5); const hh = L.length * lh(9.5) + 4; room(hh); doc.setFillColor(...COL.wn); doc.setDrawColor(233, 210, 138); doc.roundedRect(tx, y, tw, hh, 1.5, 1.5, 'FD'); font(9.5, 'normal', [80, 60, 0]); let yy = y + 2; L.forEach(l => { doc.text(l, tx + 3, yy + lh(9.5) * 0.8); yy += lh(9.5); }); y += hh + 1; }
         if (b.check) { room(7); font(9, 'normal', COL.mu); doc.text('Hecho:', tx, y + 4); const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D']; days.forEach((d, i) => { const bx = tx + 13 + i * 11; doc.setDrawColor(...COL.mu); doc.setLineWidth(0.3); doc.rect(bx, y + 0.8, 4.2, 4.2); doc.text(d, bx + 5.2, y + 4); }); y += 7; }
-        y = Math.max(y, y0 + IW + 2) + 2; doc.setDrawColor(...COL.ln); doc.setLineWidth(0.25); doc.line(M, y, W - M, y); y += 3; continue;
+        y = Math.max(y, y0 + IW + 2) + (b.iw ? 1 : 2); doc.setDrawColor(...COL.ln); doc.setLineWidth(0.25); doc.line(M, y, W - M, y); y += b.iw ? 2 : 3; continue;
       }
       if (b.t === 'table') {
         const ws = b.w || b.head.map(() => 1 / b.head.length), sz = b.sz || 9, pad = 1.4; const cw = ws.map(w => w * CW);
@@ -222,23 +229,25 @@ const NKP = (() => {
     }
     const np = doc.getNumberOfPages();
     for (let i = 1; i <= np; i++) { doc.setPage(i); font(8, 'normal', COL.mu); doc.text(clean(o.foot || 'NeuroKine'), M, H - 8); doc.text(`Página ${i} de ${np}`, W - M, H - 8, { align: 'right' }); }
-    return doc.output('blob');
+    lastPages = doc.getNumberOfPages(); return doc.output('blob');
   }
   /* ---------- plan para la casa → bloques ---------- */
   function exInfo(e) { const c = typeof CASA !== 'undefined' ? CASA[e.id] : null; return c ? { n: c.n, d: e.d || c.d, mat: c.mat, p: c.p, s: c.s, f: c.f, m: c.m } : null; }
   const fmtF = s => { if (!s) return ''; const [a, m, d] = s.split('-'); return d ? `${+d}/${+m}/${a}` : s; };
   async function planBlocks(pl, o) {
     o = o || {}; const B = [];
-    B.push({ t: 'title', s: 'Mis ejercicios para la casa', logo: o.logo, qr: o.url, qrCap: 'Escanee este código con la cámara del celular para ver sus ejercicios', sub: [[pl.n, pl.f ? fmtF(pl.f) : ''].filter(Boolean).join(' · '), [pl.pr, pl.ce].filter(Boolean).join(' · '), pl.c ? 'Próximo control: ' + fmtF(pl.c) : ''] });
-    const ind = [pl.fr ? 'Cuándo: ' + pl.fr + '.' : '', pl.du ? 'Por cuánto tiempo: ' + pl.du.replace(/^Por /, '').replace(/^Hasta/, 'hasta') + '.' : '', pl.in ? 'Intensidad: ' + pl.in + '.' : ''].filter(Boolean).join('\n');
-    if (ind || pl.no) B.push({ t: 'box', title: 'Indicaciones', s: [ind, pl.no].filter(Boolean).join('\n'), sz: 10.5 });
+    const lc = s => s ? s[0].toLowerCase() + s.slice(1) : s;
+    B.push({ t: 'title', ind: [['Cuándo:', pl.fr ? lc(pl.fr) + '.' : ''], ['Por cuánto tiempo:', pl.du ? lc(pl.du.replace(/^Por /, '')) + '.' : ''], ['Intensidad:', pl.in ? lc(pl.in) + '.' : ''], ['', pl.no || '']], s: 'Mis ejercicios para la casa', logo: o.logo, qr: o.url, qrCap: 'Escanee este código con la cámara del celular para ver sus ejercicios', sub: [[pl.n, pl.f ? fmtF(pl.f) : ''].filter(Boolean).join(' · '), [pl.pr, pl.ce].filter(Boolean).join(' · '), pl.c ? 'Próximo control: ' + fmtF(pl.c) : ''] });
     B.push({ t: 'p', s: 'Hágalos con calma y de forma segura. Lo más importante es practicar seguido. Si un ejercicio le parece muy difícil o le produce dolor, hágalo más suave o sáltelo, y coméntelo en su próximo control.', sz: 10, c: 'mu', gap: 3 });
     let i = 0;
     for (const e of pl.x) { const c = exInfo(e); if (!c) continue; i++;
       const rows = [['Cuánto:', c.d], ['Material:', c.mat || '']];
       if (pl.vr) { rows.push(['Más fácil:', c.f || ''], ['Más difícil:', c.m || '']); }
       if (e.o) rows.push(['Nota:', e.o]);
-      B.push({ t: 'ex', i, n: c.n, img: await pictPng(e.id), rows, steps: c.p, box: c.s ? 'Cuidado: ' + c.s : '', check: true }); }
+      if (o.cp) { const R2 = [['Cuánto:', c.d + (c.mat ? '  ·  Material: ' + c.mat : '')], ['Cómo:', (c.p || []).map((x, k) => (k + 1) + ') ' + x).join('  ')]];
+        if (pl.vr && (c.f || c.m)) R2.push(['Más fácil:', (c.f || '-') + (c.m ? '  ·  Más difícil: ' + c.m : '')]); if (e.o) R2.push(['Nota:', e.o]); if (c.s) R2.push(['Cuidado:', c.s]);
+        B.push({ t: 'ex', i, n: c.n, img: await pictPng(e.id, o.bn), rows: R2, steps: null, box: '', check: false, iw: 24 }); }
+      else B.push({ t: 'ex', i, n: c.n, img: await pictPng(e.id, o.bn), rows, steps: c.p, box: c.s ? 'Cuidado: ' + c.s : '', check: true }); }
     B.push(...safetyBlocks(pl));
     const es = typeof ESC !== 'undefined' ? (pl.es || []).filter(k => ESC[k]) : [];
     const sc = es.filter(k => !ESC[k].reg);
@@ -247,8 +256,8 @@ const NKP = (() => {
     if (es.includes('r')) { const cols = es.filter(k => ESC[k].min != null); const cmx = pl.cmm === 'm' ? (pl.cm || []) : []; const head = ['Fecha', 'Hice mis ejercicios'].concat(cmx.includes('hta') ? ['Presión antes'] : []).concat(cmx.includes('dm') ? ['Glicemia antes'] : []).concat(cols.includes('d') ? ['Dolor antes', 'Dolor después'] : []).concat(cols.filter(k => k !== 'd').map(k => ESC[k].k[0].toUpperCase() + ESC[k].k.slice(1))).concat(['Notas']);
       const fixed = 0.13 + 0.15 + (head.length - 3) * 0.12; const w = head.map((hd, i) => i === 0 ? 0.13 : i === 1 ? 0.15 : i === head.length - 1 ? Math.max(0.12, 1 - fixed) : 0.12);
       B.push({ t: 'keep', h: 140 }, { t: 'h2', s: 'Registro diario' }, { t: 'p', s: ESC.r.uso, sz: 9.5, c: 'mu' }, { t: 'table', head, w, sz: 9, keep: true, minH: 9.5, rows: Array.from({ length: 14 }, () => head.map(() => ' ')) }); }
-    else B.push({ t: 'h2', s: 'Registro: marque cada día que hizo sus ejercicios' }, { t: 'weeks', n: /6/.test(pl.du) ? 6 : /2 sem/.test(pl.du) ? 2 : 4 });
-    B.push(...extraBlocks(pl), ...(await eduBlocks(pl.ed)));
+    else if (pl.rg !== false) B.push({ t: 'h2', s: 'Registro: marque cada día que hizo sus ejercicios' }, { t: 'weeks', n: /6/.test(pl.du) ? 6 : /2 sem/.test(pl.du) ? 2 : 4 });
+    B.push(...extraBlocks(pl), ...(await eduBlocks(pl.ed, o.bn)));
     return B;
   }
   function safetyBlocks(pl) {
@@ -269,17 +278,17 @@ const NKP = (() => {
     return B;
   }
   /* v1.19: láminas de educación con imágenes */
-  async function eduBlocks(keys) {
+  async function eduBlocks(keys, bn) {
     const B = []; if (typeof EDU === 'undefined') return B;
     for (const k of (keys || []).filter(k => EDU[k])) { const S = EDU[k];
-      const items = []; for (const p of S.pnl) items.push({ img: await svgPng(eduSVG(p.s).replace('<svg ', '<svg width="300" height="300" '), 300, 300), cap: p.c });
+      const items = []; for (const p of S.pnl) { let sv = eduSVG(p.s).replace('<svg ', '<svg width="450" height="450" '); if (bn) sv = bnSvg(sv); items.push({ img: await svgPng(sv, 450, 450), cap: p.c }); }
       B.push({ t: 'keep', h: S.pnl.length === 4 ? 80 : 110 }, { t: 'h2', s: S.n + (S.q === 'c' ? ' (para el cuidador)' : '') }, { t: 'strip', items, cols: items.length === 4 ? 4 : 3 });
       if (S.r && S.r.length) B.push({ t: 'bul', c: 'dn', title: 'Atención', items: S.r }); }
     return B;
   }
-  async function eduPdf(keys, o) { o = o || {}; const B = [{ t: 'title', s: 'Caídas: qué hacer', logo: o.logo, sub: [[o.pr, o.ce].filter(Boolean).join(' · ')] }, ...(await eduBlocks(keys))]; return build(B, { base: o.base, title: 'Caídas: qué hacer', foot: 'Educación para pacientes y cuidadores' + (o.pr ? ' · ' + o.pr : '') }); }
+  async function eduPdf(keys, o) { o = o || {}; const B = [{ t: 'title', s: 'Caídas: qué hacer', logo: o.logo, sub: [[o.pr, o.ce].filter(Boolean).join(' · ')] }, ...(await eduBlocks(keys, o.bn))]; return build(B, { bn: o.bn, lg: o.lg, base: o.base, title: 'Caídas: qué hacer', foot: 'Educación para pacientes y cuidadores' + (o.pr ? ' · ' + o.pr : '') }); }
   function zoneTxt(E, zn) { const hit = E.z.filter(z => !(z[1] < zn[0] || z[0] > zn[1])).map(z => z[2].split(':')[0].toLowerCase()); return [...new Set(hit)].join(' a '); }
-  async function planPdf(pl, o) { o = o || {}; return build(await planBlocks(pl, o), { base: o.base, title: 'Ejercicios para la casa', foot: 'Ejercicios para la casa' + (pl.pr ? ' · ' + pl.pr : '') }); }
+  async function planPdf(pl, o) { o = o || {}; return build(await planBlocks(pl, o), { bn: o.bn, lg: o.lg, base: o.base, title: 'Ejercicios para la casa', foot: 'Ejercicios para la casa' + (pl.pr ? ' · ' + pl.pr : '') }); }
   function planText(pl) {
     const L = ['Mis ejercicios para la casa' + (pl.n ? ' · ' + pl.n : ''), [fmtF(pl.f), pl.pr, pl.ce].filter(Boolean).join(' · ')];
     if (pl.fr || pl.du || pl.in) L.push('', [pl.fr, pl.du, pl.in].filter(Boolean).join(' · ')); if (pl.no) L.push(pl.no);
@@ -302,5 +311,5 @@ const NKP = (() => {
     const open = () => { const w = window.open(url, '_blank'); if (!w) dl(); };
     return { url, file, canShare, dl, share, open, size: blob.size, ui };
   }
-  return { eduPdf, eduBlocks, zoneTxt, encode, decode, pack, qr, qrSVG, pictPng, svgPng, imgPng, build, planBlocks, planPdf, planText, deliver, loadPdf, clean, fmtF };
+  return { pages: () => lastPages, eduPdf, eduBlocks, zoneTxt, encode, decode, pack, qr, qrSVG, pictPng, svgPng, imgPng, build, planBlocks, planPdf, planText, deliver, loadPdf, clean, fmtF };
 })();
